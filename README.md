@@ -1,2 +1,170 @@
-# cortes-studio-app
-Transforme gravações e lives em cortes verticais com legendas personalizadas e foco por foto. Edição local para macOS e Windows.
+# Cortes Studio · 0.8.0
+
+Transforme uma gravação ou live em cortes verticais com legendas em português. O app procura falas completas, acompanha o rosto em cena e gera vídeos **1080 × 1920 a 30 fps** para você revisar antes de publicar.
+
+[Baixar o código em ZIP](https://github.com/Balbinramex/cortes-studio-app/archive/refs/heads/main.zip) · [Windows](#windows) · [macOS](#macos) · [Primeiro corte](#primeiro-corte) · [Trocar o azul](#legendas) · [Ajuda](#ajuda)
+
+O ZIP contém o código e os scripts de instalação. Extraia a pasta antes de começar. No Windows, use o iniciador. No Mac, compile o aplicativo seguindo as instruções abaixo.
+
+## Primeiro corte
+
+O guia **Seu primeiro corte** abre na primeira execução. Clique em **Tutorial** para revê-lo.
+
+1. Clique em **Vídeos** e escolha um MP4 com áudio. Experimente um minuto de fala em português com uma pergunta e uma resposta completas.
+2. Se houver só um apresentador, deixe **Pessoa** sem fotos. Para priorizar alguém num painel, selecione fotos dessa pessoa e ative o [foco em grupo](#pessoa).
+3. Selecione **Studio** e clique em **Destaque** para trocar o azul. No Mac, abra **Estilo** primeiro. Escolha uma fonte se quiser.
+4. Clique em **Gerar cortes**. Aguarde a transcrição e a exportação. A fila recebe os trechos com uma fala concluída.
+5. Assista a cada sugestão. No Windows, dê dois cliques ou use **Assistir**. No Mac, selecione um corte na fila. Confira o início, a última frase, a voz e a posição do rosto.
+6. Ajuste o texto do post e clique em **Aprovar**. Em **Aprovados**, use o MP4 para publicar. O app não publica por conta própria.
+
+## Windows
+
+Para Windows 10 ou 11 x64 com Python 3.12, Tcl/Tk e o iniciador `py`. A interface usa Tkinter e o Whisper roda na CPU. Não é preciso configurar uma GPU.
+
+1. Abra o PowerShell e instale os componentes que faltam. O Deno é usado pelo yt-dlp para o YouTube.
+
+   ```powershell
+   winget install -e --id Python.Python.3.12
+   winget install -e --id Gyan.FFmpeg
+   winget install -e --id DenoLand.Deno
+   ```
+
+2. Feche o PowerShell e abra outra janela. Verifique a instalação.
+
+   ```powershell
+   py -3.12 -c "import tkinter"
+   ffprobe -version
+   ffmpeg -hide_banner -filters | Select-String ' ass '
+   deno --version
+   ```
+
+3. Extraia o ZIP em uma pasta gravável, por exemplo `C:\CortesStudio`. Dê dois cliques em **Cortes-Studio.cmd**. Mantenha a janela do terminal aberta. O iniciador prepara a pasta `.venv` na primeira execução.
+4. Siga o [tutorial](#primeiro-corte). No primeiro processamento, mantenha a internet conectada para baixar o Whisper base multilíngue e, se o foco estiver ligado, o detector YuNet. Os modelos ficam em cache.
+5. Use **Abrir pasta** para acessar `%USERPROFILE%\Videos\Cortes Studio`. A fila e os aprovados ficam nessa pasta mesmo depois de atualizar o código.
+
+Para atualizar, feche o programa e extraia a nova versão em outra pasta. Inicie o novo `.cmd`. Para testar apenas a instalação e a abertura da janela, execute `.\Cortes-Studio.cmd --teste` no PowerShell, na pasta extraída.
+
+## macOS
+
+Use um Mac com Apple Silicon, Homebrew e Xcode 26 com o SDK do macOS 26 para compilar. O app tem como alvo macOS 14 ou superior. O editor opcional da Apple exige macOS 26 com o modelo disponível. O modo **Local** usa regras de seleção.
+
+Abra o Terminal na pasta extraída, onde fica este README. Execute os blocos na mesma janela.
+
+### 1. Preparar as ferramentas
+
+```bash
+brew install python@3.12 ffmpeg ffmpeg-full whisper.cpp yt-dlp deno
+ENGINE="$HOME/.local/share/cortes-studio/engine"
+DADOS="$HOME/Documents/Cortes Studio"
+mkdir -p "$ENGINE/assets/models" "$DADOS/work/CortesLive" work/clang
+python3.12 -m venv "$ENGINE/.venv"
+"$ENGINE/.venv/bin/python" -m pip install numpy opencv-python Pillow onnxruntime
+command -v whisper-cli ffprobe yt-dlp
+"$(brew --prefix ffmpeg-full)/bin/ffmpeg" -hide_banner -filters | grep ' ass '
+```
+
+### 2. Baixar os modelos
+
+Em uma instalação nova, baixe o [Whisper multilíngue](https://huggingface.co/ggerganov/whisper.cpp) e o [YuNet](https://huggingface.co/opencv/face_detection_yunet). Se você já tem os modelos nesses caminhos, pule este bloco para mantê-los.
+
+```bash
+curl -fL --retry 2 https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin \
+  -o "$DADOS/work/CortesLive/rapido.bin"
+curl -fL --retry 2 https://huggingface.co/opencv/face_detection_yunet/resolve/main/face_detection_yunet_2023mar.onnx \
+  -o "$ENGINE/assets/models/face_detection_yunet_2023mar.onnx"
+```
+
+### 3. Compilar e abrir
+
+```bash
+bash work/app/build-editor.sh && bash work/app/compile.sh && bash work/app/Bundle.sh
+open work/kit080
+```
+
+Arraste **Cortes Studio.app** para **Aplicativos**. Abra-o e permita acesso a Documentos para salvar os resultados. A assinatura é local. Mantenha a pasta do motor e os modelos no disco.
+
+Se você usa uma pasta de dados anterior, defina `CORTES_DADOS` e `CORTES_ENGINE` com os caminhos absolutos antes de executar `Bundle.sh`. O primeiro deve conter `work/CortesLive/rapido.bin` e o segundo, `.venv` e `assets/models`. Esses caminhos ficam gravados na sua cópia local do app.
+
+## YouTube e transmissões
+
+Cole um link HTTPS público no campo da fonte. Use apenas conteúdos que você tem autorização para editar.
+
+| Objetivo | macOS | Windows |
+| --- | --- | --- |
+| Testar uma gravação ou replay | Nos ajustes, escolha **Do início** e **Usar 2 min**. Clique em **Buscar do início**. | Deixe **Ao vivo agora** desmarcado, selecione **2** em **Minutos** e clique em **Gerar cortes**. |
+| Capturar a partir de agora | Escolha **Agora** e clique em **Iniciar captura**. | Marque **Ao vivo agora** e clique em **Gerar cortes**. |
+| Encerrar | Use **Parar captura**. | Use **Parar**. |
+
+A busca do início lê até 180 minutos e depende de retrocesso disponível durante uma live. A análise começa após o download do intervalo. Para ignorar uma introdução longa, aumente os minutos ou abra uma gravação local. Para acompanhar em tempo real, a fonte precisa oferecer uma faixa compatível com áudio e vídeo juntos. Também é possível colar uma URL HLS `.m3u8`.
+
+Aguarde as exportações pendentes antes de fechar. Reconexões podem deixar lacunas. O app não importa cookies do navegador. Se o YouTube exigir login ou ainda estiver processando o replay, use um arquivo local autorizado.
+
+## Legendas
+
+**Para trocar o azul**, abra **Estilo → Studio → Destaque** no Mac ou escolha **Studio → Destaque** no Windows. Escolha a cor no seletor do sistema. Ela será usada nas palavras destacadas e no sublinhado dos próximos cortes. Os trechos já exportados mantêm o visual original.
+
+| Estilo | Resultado |
+| --- | --- |
+| Studio | Movimento suave, cor de destaque ajustável e sublinhado animado |
+| Limpo | Letras brancas e transição discreta, sem sublinhado |
+| Impacto | Caixa alta, entrada rápida e destaques amarelos |
+
+- **Fonte**. Use **Importar TTF ou OTF** no Mac ou **Fonte TTF / OTF** no Windows. Escolha um arquivo válido de até 32 MB. A sessão guarda uma cópia local da fonte. Use uma fonte que você possa incorporar ao vídeo. O app usa Arial por padrão no Windows e solicita Trueno no Mac, com substituição pelo sistema se necessário.
+- **Tamanho e posição**. Ajuste entre 70% e 130%. A posição marca o centro da legenda, entre 600 e 1550 px a partir do topo. Um valor menor sobe o texto. Confira o resultado no MP4.
+- **Restaurar**. No Mac, **Azul padrão** recupera apenas a cor. **Restaurar padrão** no Mac ou **Restaurar** no Windows também redefine fonte, posição, tamanho e estilo.
+
+## Pessoa
+
+Em **Pessoa**, selecione de uma a oito fotos JPG, PNG ou WebP da mesma pessoa, com um rosto por imagem. Combine uma foto frontal com outras de ângulos diferentes. A comparação visual acontece no computador.
+
+- Para painéis e entrevistas, use **Focar mesmo com outras pessoas** no Mac ou **Foco em grupo** no Windows. Comece com zoom de 100% e aumente até 160% se precisar aproximar.
+- Com o modo de grupo desligado e fotos selecionadas, a triagem prioriza planos individuais. Cenas ambíguas podem ficar de fora.
+- Sem fotos, o app pode acompanhar o rosto mais visível. Desative o acompanhamento para manter o recorte central.
+- No Mac, crie uma subpasta por pessoa em `~/Documents/Cortes Studio/Referencias/`, coloque as fotos ali e reabra o app para reutilizar os perfis.
+
+**Confira quem está falando.** Uma pessoa em silêncio, em um telão ou ouvindo outro participante pode aparecer no enquadramento. A foto orienta a seleção visual e não identifica a voz.
+
+## Revisão e arquivos
+
+O motor transcreve o áudio em português e procura falas com fechamento. A seleção local busca trechos de 9 a 65 segundos nas gravações e de 17 a 65 segundos ao vivo. **Encurtar pausas** remove parte dos intervalos longos sem palavras. Confira respirações e transições.
+
+O Windows trabalha com uma gravação por vez e abre o vídeo no reprodutor do sistema. O Mac também oferece importação em lote, player integrado, **Arquivar**, **Voltar para a fila** e **Camadas**.
+
+No Mac, pause a prévia e use **Camadas → Usar este instante**. Insira uma imagem de apoio ou um texto curto e selecione **Criar nova versão**. Para **Atrás da pessoa**, instale o modelo opcional compatível `selfie_multiclass_256x256.onnx` em `$ENGINE/assets/models`. Sem o modelo, use texto na frente. A busca de imagens consulta o Wikimedia Commons. Confira a licença e os créditos da imagem. O editor opcional Antigravity envia texto ao serviço e pode consumir cota.
+
+As pastas ficam em `~/Documents/Cortes Studio` no Mac e em `%USERPROFILE%\Videos\Cortes Studio` no Windows, salvo configuração personalizada.
+
+| Pasta | Conteúdo |
+| --- | --- |
+| `Meus Cortes` | Sessões com vídeo, miniatura, transcrição, legendas, metadados e arquivos de revisão |
+| `Aprovados` | MP4 com legenda incorporada, ASS com estilo e movimento, SRT com texto e tempos e `Texto.txt` para a publicação |
+
+Editar o texto do post altera `Texto.txt`. Para evitar legendas duplicadas, não sobreponha o SRT ao MP4 já legendado. Compartilhe apenas os arquivos que pretende divulgar. As sessões podem conter transcrições e fontes pessoais.
+
+## Ajuda
+
+| Sintoma | O que verificar |
+| --- | --- |
+| A fila está vazia | Tente uma fala mais longa, amplie o intervalo ou teste sem fotos. Confira o áudio e a pasta da sessão. |
+| O Windows não encontra `py` ou `tkinter` | Instale o [Python 3.12 para Windows](https://www.python.org/downloads/windows/) com o launcher e Tcl/Tk. Abra um novo terminal. |
+| Erro de DLL ao importar o Whisper | Instale o [Microsoft Visual C++ Redistributable x64](https://aka.ms/vs/17/release/vc_redist.x64.exe) e execute o iniciador novamente. |
+| Falta o filtro `ass` | Instale a versão completa do FFmpeg com libass. Confira os comandos de verificação da sua plataforma. |
+| O modelo de voz não abriu | No Mac, confira o arquivo `rapido.bin` e o comando `whisper-cli`. No Windows, confira a conexão para o primeiro download. |
+| O YouTube deixou de abrir | Atualize o yt-dlp com `brew upgrade yt-dlp` no Mac ou `.\.venv\Scripts\python.exe -m pip install -U "yt-dlp[default]"` no Windows. |
+| A exportação parou | Verifique o espaço livre. Reserve vários GB para a mídia temporária e os cortes. |
+
+## Testes
+
+Na raiz do projeto, após preparar as dependências, execute o comando do seu sistema. A suíte cria vídeo e áudio de teste, renderiza legendas, mede a cor dos pixels e verifica os arquivos aprovados.
+
+**Windows**
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 -m unittest discover -s work/CortesLive -p "teste*.py"
+```
+
+**macOS**
+
+```bash
+"$HOME/.local/share/cortes-studio/engine/.venv/bin/python" -m unittest discover -s work/CortesLive -p 'teste*.py'
+```

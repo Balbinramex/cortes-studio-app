@@ -1,0 +1,5 @@
+*.srt whitespace=-blank-at-eof
+*.cmd text eol=crlf
+*.sh text eol=lf
+*.command text eol=lf
+*.py text eol=lf

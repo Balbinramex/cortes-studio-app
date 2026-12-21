@@ -1,0 +1,29 @@
+name: Testes no Windows
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-windows.txt
+      - name: Instalar FFmpeg e dependências
+        run: |
+          choco install ffmpeg -y --no-progress
+      - name: Preparar ambiente e abrir o aplicativo pelo iniciador
+        run: .\Cortes-Studio.cmd --teste
+      - name: Testar janela, edição, exportação e aprovação
+        run: .\.venv\Scripts\python.exe -m unittest discover -s work/CortesLive -p "teste*.py" -v
