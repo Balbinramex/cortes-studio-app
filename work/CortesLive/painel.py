@@ -182,11 +182,13 @@ class Mesa:
         if op in ('iphone','desligar_iphone','status_iphone'):
             from telefone import controlar
             return controlar(m,op)
-        if op in ('linhas','corrigir','salvar_post'):
-            from corrigir import linhas,corrigir
+        if op in ('linhas','corrigir','salvar_post','visual','previa'):
+            from corrigir import linhas,corrigir,preferencias,previa
             if d.get('id') not in m.itens:raise ValueError('Selecione um corte da fila.')
             base,item=m.itens[d['id']]
             if op=='linhas':return linhas(base)
+            if op=='visual':return preferencias(m.raiz,base)
+            if op=='previa':return previa(m.raiz,base,d)
             if op=='salvar_post':
                 if not isinstance(d.get('post'),str) or len(d['post'])>6000:raise ValueError('Escreva até 6.000 caracteres.')
                 m.lista()
@@ -196,7 +198,7 @@ class Mesa:
                 return 'Texto do post salvo.'
             m.lista()
             base,item=m.itens[d['id']]
-            novo=corrigir(m.raiz,base,item,d.get('alteracoes'))
+            novo=corrigir(m.raiz,base,item,d.get('alteracoes',{}),d.get('aparencia'))
             m.lista()
             return novo
         if op=='estado':
@@ -306,7 +308,7 @@ class Pagina(BaseHTTPRequestHandler):
         self.send_header('Cache-Control','no-store')
         self.send_header('Referrer-Policy','no-referrer')
         self.send_header('X-Content-Type-Options','nosniff')
-        self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
+        self.send_header('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
         for k,v in (extra or {}).items():self.send_header(k,v)
         self.end_headers()
         self.wfile.write(dados)

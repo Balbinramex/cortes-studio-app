@@ -1,6 +1,6 @@
 #!/bin/bash
 set -eu
-dest="work/kit099/Cortes Studio.app/Contents"
+dest="work/kit0910/Cortes Studio.app/Contents"
 mkdir -p "$dest/MacOS" "$dest/Resources/Motor"
 cp work/app/Studio work/app/TextoPost work/app/Editor "$dest/MacOS/"
 mkdir -p work/app/App.iconset work/clang
@@ -19,8 +19,8 @@ cat > "$dest/Info.plist" <<'PLIST'
 <key>CFBundleDisplayName</key><string>Cortes Studio</string>
 <key>CFBundleExecutable</key><string>Studio</string>
 <key>CFBundleIconFile</key><string>App.icns</string>
-<key>CFBundleVersion</key><string>17</string>
-<key>CFBundleShortVersionString</key><string>0.9.9</string>
+<key>CFBundleVersion</key><string>18</string>
+<key>CFBundleShortVersionString</key><string>0.9.10</string>
 <key>LSMultipleInstancesProhibited</key><true/>
 <key>CFBundleDevelopmentRegion</key><string>pt_BR</string>
 <key>NSHighResolutionCapable</key><true/>
@@ -39,5 +39,5 @@ fi
 plutil -lint "$dest/Info.plist"
 codesign --force --sign - "$dest/MacOS/TextoPost"
 codesign --force --sign - "$dest/MacOS/Editor"
-codesign --force --sign - "work/kit099/Cortes Studio.app"
-codesign --verify --deep --strict --verbose=2 "work/kit099/Cortes Studio.app"
+codesign --force --sign - "work/kit0910/Cortes Studio.app"
+codesign --verify --deep --strict --verbose=2 "work/kit0910/Cortes Studio.app"

@@ -49,12 +49,13 @@ def captions(words,duration,estilo=Estilo()):
         y=estilo.altura
         if estilo.nome == 'limpo':
             size=estilo.ajustar(txt,round(78*estilo.tamanho/100))
-            add(1,a,b,rf'{{\an5\pos(540,{y})\fs{size}\bord3\shad1\fad(60,65)}}'+txt)
+            tinta=r'\1c&H'+estilo.destaque[0]+'&' if estilo.cor_editada and estilo.cor else ''
+            add(1,a,b,rf'{{\an5\pos(540,{y})\fs{size}{tinta}\bord3\shad1\fad(60,65)}}'+txt)
             continue
         if estilo.nome == 'impacto':
             txt=txt.upper()
             size=estilo.ajustar(txt,round(104*estilo.tamanho/100))
-            cor='47D9FF' if hit else 'FFFFFF'
+            cor=(estilo.destaque[0] if estilo.cor_editada and estilo.cor else '47D9FF') if hit else 'FFFFFF'
             add(1,a,b,rf'{{\an5\pos(540,{y})\fs{size}\1c&H{cor}&\bord5\shad2\fscx87\fscy87\t(0,100,\fscx100\fscy100)\fad(20,45)}}'+txt)
             continue
         size=estilo.ajustar(txt,round((108 if hit else 88)*estilo.tamanho/100))

@@ -419,7 +419,7 @@ struct Screen:View {
         VStack(spacing:14){
             HStack(spacing:10) {
                 Image(nsImage:NSApplication.shared.applicationIconImage).resizable().scaledToFit().frame(width:38,height:38).accessibilityHidden(true)
-                Text("Cortes Studio 0.9.9").font(.system(size:20,weight:.bold,design:.rounded)).tracking(-0.6)
+                Text("Cortes Studio 0.9.10").font(.system(size:20,weight:.bold,design:.rounded)).tracking(-0.6)
                 Rectangle().fill(hairlineColor).frame(width:1,height:20).padding(.horizontal,9)
                 Circle().fill(s.issue ? .yellow : s.active ? mint:muted).frame(width:7,height:7)
                 Text(s.status).font(.system(size:12,weight:.medium)).foregroundStyle(s.issue ? .yellow:muted).lineLimit(1).help(s.status)

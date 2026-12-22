@@ -20,6 +20,23 @@ video{display:block;width:100%;max-height:65vh;border-radius:10px;background:bla
 #status{position:sticky;top:0;background:#121315;z-index:5;padding:5px 0}input[type=checkbox]{accent-color:#ff9956}
 section{margin-top:10px}#review{overflow-wrap:anywhere}details{border-top:1px solid #393c41;margin-top:12px}
 @media(max-width:940px){.grid,.pair{grid-template-columns:1fr}#list{max-height:220px}video{height:48vh}}
+#visLegenda{display:grid;grid-template-columns:minmax(85px,38%) minmax(0,1fr);gap:14px;margin:12px 0 16px;align-items:center}
+#visLegenda[hidden],#quadroVis[hidden]{display:none!important}
+#amostra{background:#08090c;aspect-ratio:9/16;position:relative;overflow:hidden;border-radius:12px;align-self:start;margin:auto;width:100%;max-width:207px}
+#quadroVis{width:100%;height:100%;object-fit:cover;display:block}
+#estadoVis{position:absolute;bottom:0;left:0;right:0;text-align:center;background:#08090ccd;color:white;font-size:12px;padding:6px}
+#estadoVis:empty{display:none}
+#visOp label{font-size:12px;margin:0;display:block;color:#d2d4dc}
+#visOp{display:grid;gap:9px;min-width:0}
+#visOp select,#visOp input{display:block;width:100%;margin:3px 0 0;min-width:0;padding:5px 7px;font-size:14px;color:#fff;background:#24262b;border:1px solid #494a53;border-radius:8px}
+#visOp input[type=range]{height:18px;padding:0;accent-color:var(--gold,#ff9a5c)}
+#visOp span{float:right;font-variant-numeric:tabular-nums;color:var(--gold,#ffb27d)}
+#visOp button{font-size:12px;padding:6px 9px;min-height:30px}
+#vizTintas{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#visOp #vizCor{padding:1px;width:40px;height:30px;margin:0}
+#edicao:has(#visLegenda:not([hidden])){width:min(92vw,660px);max-height:91vh;overflow-y:auto}
+#edicao #linhasEdit{max-height:22vh}
+@media(max-width:560px){#visLegenda{gap:10px}#visOp select{font-size:16px}#amostra{position:sticky;top:8px}}
 </style>
 <header><b><img src="Cortes-Studio.svg" width="42" height="42" alt="" style="vertical-align:middle"> <span>Cortes Studio</span></b><nav id="nav"><button data-tab="fila">Fila</button><button data-tab="perfil">Perfis</button><button data-tab="fluxo">Lives e entrega</button></nav><button id="exit">Encerrar painel</button></header>
 <div id="status" role="status">Abrindo biblioteca…</div>
@@ -39,6 +56,19 @@ section{margin-top:10px}#review{overflow-wrap:anywhere}details{border-top:1px so
 <div class="row"><button class="primary" data-stage="1">Aprovar</button><button data-stage="0">Salvar na fila</button><button data-stage="2">Arquivar</button><button id="copiar">Copiar texto</button></div>
 <details id="ajustarLegenda"><summary>Editar legendas do vídeo</summary>
 <p>Toque no tempo para ouvir. Uma cópia é criada na fila, mantendo o áudio e o vídeo originais. Salve primeiro as mudanças no post.</p>
+<div id="visLegenda" hidden>
+ <div id="amostra"><img id="quadroVis" alt="Prévia da legenda no vídeo" hidden><small id="estadoVis" role="status"></small></div>
+ <div id="visOp">
+  <label>Estilo<select id="vizEst"><option value="studio">Studio · sublinhado</option><option value="limpo">Limpo · texto simples</option><option value="impacto">Impacto · caixa alta</option></select></label>
+  <label>Fonte<select id="vizFonte"></select></label>
+  <label>Exibição<select id="vizPal"><option value="0">Frases</option><option value="1">Uma palavra por vez</option></select></label>
+  <div id="vizTintas"><label id="vizRot" for="vizCor">Destaque</label><input type="color" aria-label="Cor personalizada" id="vizCor">
+  <button type="button" id="vizPadrao">Cor padrão</button></div>
+  <label>Tamanho <span id="vizTamN"></span><input id="vizTam" type="range" min="70" max="130" step="1"></label>
+  <label>Posição vertical <span id="vizAltN"></span><input id="vizAlt" type="range" min="600" max="1550" step="5"></label>
+  <button type="button" id="vizReset">Restaurar estilo do corte</button>
+ </div>
+</div>
 <div id="linhasLegenda" style="max-height:40vh;overflow:auto"></div>
 <button class="primary" id="corrigir">Criar versão corrigida</button></details>
 <details><summary>Editar pela transcrição</summary><p>Marque as palavras a remover. Revise as sugestões antes de criar outra versão.</p>
@@ -82,7 +112,7 @@ async function chamar(d){
  if(!r.ok)throw Error('Reabra o painel pelo aplicativo.')
  const v=await r.json()
  if(v.erro)throw Error(v.erro)
- txt('status',typeof v.valor==='string'?v.valor:'Pronto')
+ txt('status',typeof v.valor==='string'&&!v.valor.startsWith('data:image/')?v.valor:'Pronto')
  return v.valor
 }
 window.addEventListener('unhandledrejection',e=>txt('status',e.reason.message))
@@ -106,7 +136,7 @@ function listar(){
 }
 function selecionar(m){
  if(atual===m.id)return
- $('ajustarLegenda').open=false;$('ajustarLegenda').hidden=!m.limpa;$('linhasLegenda').replaceChildren()
+ limparVis();$('ajustarLegenda').open=false;$('ajustarLegenda').hidden=!m.limpa;$('linhasLegenda').replaceChildren()
  atual=m.id;$('previaPost').hidden=true;$('review').hidden=false;$('player').src='video/'+encodeURIComponent(m.id)
  txt('titulo',m.titulo);txt('fala',m.fala);$('post').value=m.post
  txt('detalhe',[m.origem,Math.round(m.inicio)+' s',m.marcas.join(' · '),m.metodo,m.perfil,m.voz].filter(Boolean).join(' • '))
@@ -215,10 +245,94 @@ $('par').onclick=async()=>{
  txt('cod',r.url+' ou '+r.direto+' · Código '+r.pin)
 }
 $('fimpar').onclick=async()=>{await chamar({acao:'desligar_iphone'});txt('cod','Acesso desligado')}
+let viz=null,vizTempo
+function limparVis(){
+ clearTimeout(vizTempo);viz=null;$('visLegenda').hidden=true;$('quadroVis').hidden=true;$('quadroVis').removeAttribute('src')
+}
+function estiloVis(){
+ if(!viz)return {}
+ const a={estilo:$('vizEst').value,fonte:$('vizFonte').value,tamanho:+$('vizTam').value,altura:+$('vizAlt').value,
+ palavra:$('vizPal').value==='1',cor:viz.personalizada?$('vizCor').value:null}
+ return Object.fromEntries(Object.entries(a).filter(([k,x])=>viz.original[k]!==x))
+}
+function atualizarVis(){
+ const v=viz
+ if(!v)return
+ const tipo=$('vizEst').value
+ $('vizRot').textContent=tipo==='limpo'||$('vizPal').value==='1'?'Cor do texto':'Destaque'
+ if(!v.personalizada)$('vizCor').value=({studio:'#9feaff',limpo:'#ffffff',impacto:'#ffd947'})[tipo]
+ $('vizTamN').textContent=$('vizTam').value+'%'
+ $('vizAltN').textContent=Math.round(100*$('vizAlt').value/1920)+'%'
+ clearTimeout(vizTempo)
+ const n=++v.n
+ $('estadoVis').textContent='Atualizando…'
+ const mostrar=async()=>{
+  if(viz!==v||n!==v.n||v.salvando)return
+  if(v.busy){vizTempo=setTimeout(mostrar,150);return}
+  v.busy=true
+  try{
+   const img=await v.chamar('previa',{id:v.id,aparencia:estiloVis(),alteracoes:v.edits(),indice:v.indice})
+   if(viz!==v||n!==v.n)return
+   $('quadroVis').src=img;$('quadroVis').hidden=false;$('estadoVis').textContent=''
+  }catch(e){
+   if(viz===v&&n===v.n)$('estadoVis').textContent=e.message
+  }finally{v.busy=false}
+ }
+ vizTempo=setTimeout(mostrar,390)
+}
+async function salvarVis(fn){
+ const v=viz
+ if(!v)return fn()
+ v.salvando=true;clearTimeout(vizTempo)
+ const controles=Array.from($('visOp').querySelectorAll('input,button,select'))
+ controles.forEach(c=>c.disabled=true)
+ try{
+  while(v.busy)await new Promise(resolve=>setTimeout(resolve,90))
+  if(viz!==v)throw Error('O corte foi trocado. Reabra o editor.')
+  return await fn()
+ }finally{
+  controles.forEach(c=>c.disabled=false)
+  v.salvando=false
+ }
+}
+async function abrirVis(id,chamarVis,edits,linhas,alvo){
+ limparVis()
+ const v=viz={id,chamar:chamarVis,edits,n:0,indice:0}
+ const p=await chamarVis('visual',{id})
+ if(viz!==v)return false
+ p.cor=p.cor?'#'+p.cor.replace('#','').toLowerCase():null
+ v.original=p
+ const nomes={original:'Do corte',padrao:'Padrão do app',perfil:'Do perfil ativo'}
+ $('vizFonte').replaceChildren(...p.fontes.map(x=>new Option(nomes[x]||x,x)))
+ function reset(){
+  $('vizEst').value=p.estilo;$('vizFonte').value=p.fonte;$('vizTam').value=p.tamanho
+  $('vizAlt').value=p.altura;$('vizPal').value=p.palavra?'1':'0'
+  v.personalizada=!!p.cor;if(p.cor)$('vizCor').value='#'+p.cor.replace('#','')
+  atualizarVis()
+ }
+ $('vizReset').onclick=reset
+ $('vizPadrao').onclick=()=>{v.personalizada=false;atualizarVis()}
+ $('visOp').oninput=e=>{if(e.target.id==='vizCor')v.personalizada=true;atualizarVis()}
+ const i=linhas.findIndex(([a,b,t])=>a>.1&&t.length<14&&/[!?.]$/.test(t))
+ v.indice=i<0?0:i
+ const mudar=e=>{
+  const lista=Array.from($(alvo).querySelectorAll('input'))
+  const campo=e.target.tagName==='BUTTON'?e.target.nextElementSibling:e.target
+  const idx=lista.indexOf(campo)
+  if(idx>=0){v.indice=idx;atualizarVis()}
+ }
+ $(alvo).onfocusin=mudar;$(alvo).oninput=mudar
+ $('visLegenda').hidden=false;reset();return true
+}
+function editsPublicos(){
+ const r={}
+ $('linhasLegenda').querySelectorAll('input').forEach((el,i)=>{if(el.value!==el.defaultValue)r[i]=el.value})
+ return r
+}
 $('ajustarLegenda').ontoggle=async()=>{
  if(!$('ajustarLegenda').open||$('linhasLegenda').children.length)return
  const id=atual,linhas=await chamar({acao:'linhas',id})
- if(atual!==id)return
+ if(atual!==id||!await abrirVis(id,(acao,d)=>chamar({acao,...d}),editsPublicos,linhas,'linhasLegenda')||atual!==id)return
  linhas.forEach(([a,b,t],i)=>{
   const row=document.createElement('div'),btn=document.createElement('button'),campo=document.createElement('input')
   row.className='row';btn.textContent=a.toFixed(1)+' s';btn.onclick=()=>{$('player').currentTime=a;$('player').play()}
@@ -232,7 +346,7 @@ $('corrigir').onclick=async()=>{
  $('linhasLegenda').querySelectorAll('input').forEach((el,i)=>{if(el.value!==el.defaultValue)alteracoes[i]=el.value})
  $('corrigir').disabled=true
  try{
-  const novo=await chamar({acao:'corrigir',id,alteracoes})
+  const novo=await salvarVis(()=>chamar({acao:'corrigir',id,alteracoes,aparencia:estiloVis()}))
   $('unicos').checked=false;await atualizar()
   if(atual===id)selecionar(cortes.find(x=>x.id===novo))
   txt('status','Nova versão salva. O original foi preservado.')

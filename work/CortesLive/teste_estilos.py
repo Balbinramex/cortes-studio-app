@@ -31,6 +31,24 @@ class Estilos(unittest.TestCase):
         self.assertIn('47D9FF', impacto)
         self.assertEqual(self.fala[0][2], 'Ação!')
 
+    def test_estilo_da_revisao(self):
+        from corrigir import preparar,preferencias
+        from montagem import falado
+        from curadoria import salvar
+        base=self.root/'corte-001'
+        base.with_suffix('.base.mp4').touch()
+        salvar(base.with_suffix('.json'),self.fala)
+        for estilo in ('studio','impacto','limpo'):
+            w,p,e=preparar(self.root,base,{},dict(estilo=estilo,altura=1345,tamanho=90,cor='#123456'))
+            for render in (captions,falado):
+                resultado=render(w,1,e)
+                self.assertIn('563412',resultado)
+                self.assertIn('1345',resultado)
+            self.assertEqual(w,self.fala)
+        self.assertEqual(preferencias(self.root,base)['tamanho'],100)
+        for v in [dict(altura=9000),dict(logo='arquivo'),dict(fonte='../a.ttf'),dict(palavra='false'),dict(cor='abc'),dict(tamanho=98.5)]:
+            with self.assertRaises(ValueError):preparar(self.root,base,{},v)
+
     def test_limites(self):
         for args in [('ausente',), ('studio', 131), ('limpo', 90, 599)]:
             with self.assertRaises(ValueError):

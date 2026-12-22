@@ -263,7 +263,7 @@ def main():
         with tempfile.TemporaryDirectory(dir=out) as d:
             folder=Path(d)
             cap=sp.Popen([FF,'-nostdin','-v','error',*(['-re'] if args.simular else []),*fonte.entrada(),
-                          '-map','0:v:0','-map','0:a:0','-c','copy','-f','segment','-segment_time','12',
+                          '-map','0:v:0','-map',fonte.mapa_audio,'-c','copy','-f','segment','-segment_time','12',
                           '-segment_format','mpegts','-segment_list_type','csv','-segment_list','pipe:1',
                           'bloco%06d.ts'],cwd=d,stdout=sp.PIPE,text=True,stderr=sp.DEVNULL if source.startswith(("https://","http://")) else None)
             current[0]=cap

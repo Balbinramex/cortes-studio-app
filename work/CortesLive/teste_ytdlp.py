@@ -17,6 +17,28 @@ class Entrada(unittest.TestCase):
         f=escolher({'is_live':True,'formats':[faixa(1080,acodec='none'),faixa(900,has_drm=True),faixa(720)]})
         self.assertEqual(f.url,'https://example.org/720.m3u8')
 
+    def test_separadas(self):
+        audio=faixa(None,vcodec='none',url='https://example.org/a.m3u8')
+        video=faixa(720,acodec='none')
+        f=escolher(dict(is_live=True,formats=[video,audio]))
+        self.assertEqual(f.entrada().count('-i'),2)
+        self.assertEqual(f.mapa_audio,'1:a:0')
+        self.assertEqual(f.entrada()[-1],audio['url'])
+        self.assertIn('-isync',f.entrada())
+        for fs in [[video],[audio],[video,dict(audio,has_drm=True)],[video,dict(audio,acodec='opus')]]:
+            with self.assertRaises(SystemExit):escolher(dict(is_live=True,formats=fs))
+        junta=escolher(dict(is_live=True,formats=[video,audio,faixa(480)]))
+        self.assertEqual(junta.mapa_audio,'0:a:0')
+        self.assertEqual(junta.entrada().count('-i'),1)
+
+    @patch('pagina.yt_path',return_value='yt-dlp')
+    @patch('pagina.sp.run')
+    def test_login_sem_formatos(self,run,_):
+        from subprocess import CompletedProcess
+        run.return_value=CompletedProcess([],0,'{"live_status":"is_live","formats":[]}',"Sign in to confirm")
+        with self.assertRaisesRegex(SystemExit,'login'):resolver(PAGE)
+        self.assertNotIn('--ignore-no-formats-error',run.call_args.args[0])
+
     def test_status(self):
         for state in ('not_live','is_upcoming'):
             with self.assertRaises(SystemExit): escolher({'live_status':state})

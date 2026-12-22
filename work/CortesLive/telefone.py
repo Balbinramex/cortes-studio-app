@@ -152,6 +152,6 @@ class Celular(BaseHTTPRequestHandler):
         item=m.itens.get(d.get('id'))
         if not item:raise ValueError('Atualize a fila.')
         if op=='abrir':return dict(post=item[1]['post'],fala=item[1]['fala'])
-        if op in ('linhas','salvar_post','corrigir'):
-            return executar({k:d[k] for k in ('id','op','post','antes','alteracoes') if k in d})
+        if op in ('linhas','salvar_post','corrigir','visual','previa'):
+            return executar({k:d[k] for k in ('id','op','post','antes','alteracoes','aparencia','indice') if k in d})
         raise ValueError('Ação indisponível no iPhone.')

@@ -16,6 +16,12 @@ class Fonte:
     hls: bool=False
     agente: str=''
     qualidade: str=''
+    audio: str=''
+    agente_audio: str=''
+
+    @property
+    def mapa_audio(self):
+        return '1:a:0' if self.audio else '0:a:0'
 
     def entrada(self):
         flags=[]
@@ -26,7 +32,12 @@ class Fonte:
             if self.agente: flags+=['-user_agent',self.agente]
             if self.hls:
                 flags+=['-live_start_index','-2','-seg_max_retry','2','-m3u8_hold_counters','8']
-        return flags+['-i',self.url]
+        entrada=flags+['-i',self.url]
+        if self.audio:
+            # O mesmo relógio de apresentação precisa sobreviver aos dois demuxers.
+            segunda=Fonte(self.audio,True,self.agente_audio).entrada()
+            entrada+=segunda[:-2]+['-isync','0']+segunda[-2:]
+        return entrada
 
 def pagina(url):
     u=urlsplit(url)
@@ -43,30 +54,36 @@ def escolher(info):
     if status=='is_upcoming': raise SystemExit('A transmissão está agendada. Tente novamente quando começar.')
     if status!='is_live' and info.get('is_live') is not True:
         raise SystemExit('Este vídeo não está ao vivo. Selecione Do início nos ajustes para importar a gravação.')
-    candidatas=[]
+    juntas, videos, audios = [], [], []
     for f in info.get('formats') or [info]:
-        url=f.get('url','')
-        h=f.get('height') or 0
-        v=f.get('vcodec') or ''
-        a=f.get('acodec') or ''
+        url=f.get('url') or ''
         if f.get('has_drm') or not url.startswith(('https://','http://')): continue
-        if not 0<h<=1080 or v=='none' or a=='none': continue
-        hls=(f.get('protocol') or '').startswith('m3u8') or urlsplit(url).path.endswith('.m3u8')
-        if not hls: continue
-        if not (v.startswith(('avc','h264')) and a.startswith(('mp4a','aac'))): continue
+        if not ((f.get('protocol') or '').startswith('m3u8') or urlsplit(url).path.endswith('.m3u8')):continue
         ua=(f.get('http_headers') or info.get('http_headers') or {}).get('User-Agent','')
-        if not isinstance(ua,str) or not ua.isascii() or not ua.isprintable(): ua=''
+        if not isinstance(ua,str) or not ua.isascii() or not ua.isprintable():ua=''
+        h=f.get('height') or 0
+        v,a=(f.get(k) or '' for k in ('vcodec','acodec'))
+        aac=a.startswith(('mp4a','aac'))
+        if not h and v=='none' and aac:
+            audios.append(((f.get('language_preference') or 0,f.get('abr') or f.get('tbr') or 0),url,ua))
+        if not 0<h<=1080 or not v.startswith(('avc','h264')):continue
         rank=(h,f.get('fps') or 0,f.get('tbr') or 0)
-        candidatas.append((rank,Fonte(url,True,ua,f'{h}p • HLS • H.264 + AAC')))
-    if not candidatas:
-        raise SystemExit('Nenhuma faixa HLS combinada H.264 e AAC até 1080p disponível. Confira a fonte.')
-    return max(candidatas,key=lambda x:x[0])[1]
+        if aac:juntas.append((rank,Fonte(url,True,ua,f'{h}p • HLS • H.264 + AAC')))
+        elif a=='none':videos.append((rank,url,ua))
+    if juntas:return max(juntas,key=lambda x:x[0])[1]
+    if videos and audios:
+        rank,url,ua=max(videos,key=lambda x:x[0])
+        _,audio,ag=max(audios,key=lambda x:x[0])
+        return Fonte(url,True,ua,f'{rank[0]}p • HLS • vídeo e áudio separados',audio,ag)
+    if not (videos or audios) and not info.get('formats') and not info.get('url'):
+        raise SystemExit('O YouTube não forneceu faixas. Confira o acesso à transmissão.')
+    raise SystemExit('Nenhuma faixa HLS compatível com vídeo H.264 e áudio AAC até 1080p.')
 
 def resolver(url):
     if not pagina(url):
         return Fonte(url,urlsplit(url).path.lower().endswith('.m3u8'))
     cmd=[yt_path(),'--ignore-config','--no-playlist','--no-live-from-start','--no-mark-watched',
-         '--socket-timeout','10','--retries','1','--extractor-retries','1','--ignore-no-formats-error',
+         '--socket-timeout','10','--retries','1','--extractor-retries','1',
          '--dump-single-json','--',url]
     try: r=sp.run(cmd,capture_output=True,text=True,timeout=50,stdin=sp.DEVNULL)
     except sp.TimeoutExpired: raise FalhaTemporaria('Tempo de consulta esgotado.') from None
@@ -79,6 +96,8 @@ def resolver(url):
         raise SystemExit('O yt-dlp não conseguiu abrir esta página pública.')
     try: info=json.loads(r.stdout)
     except ValueError: raise FalhaTemporaria('Resposta inválida ao consultar a live.') from None
+    if not info.get('formats') and not info.get('url') and any(t in r.stderr.lower() for t in ('sign in','login required','not a bot','private video','members-only')):
+        raise SystemExit('O YouTube pediu login. Confira a conta com acesso à live.')
     return escolher(info)
 
 def acompanhar(url,rodar,log,esperar=time.sleep):

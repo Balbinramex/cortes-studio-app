@@ -2,7 +2,7 @@
   <img src="work/CortesLive/Cortes-Studio.svg" alt="Logo do Cortes Studio" width="112" height="112">
 </p>
 
-<h1 align="center">Cortes Studio · 0.9.9</h1>
+<h1 align="center">Cortes Studio · 0.9.10</h1>
 
 Transforme uma gravação ou live em cortes verticais com legendas em português. O app procura falas completas, acompanha o rosto em cena e gera vídeos **1080 × 1920 a 30 fps** para você revisar antes de publicar.
 
@@ -29,6 +29,10 @@ Cole o endereço HTTPS de um player Panda Video no campo de link. Use uma grava�
 ## Corrigir um texto
 
 Abra **Painel → Fila**, selecione o corte e expanda **Editar legendas do vídeo**. Ouça a fala pelo botão de tempo. Corrija o texto e clique em **Criar versão corrigida**. A cópia mantém a base e os tempos, com novos MP4, SRT e ASS. A edição requer uma base limpa. Sem ela, reimporte o original. Para retirar áudio, use o controle separado **Editar pela transcrição**. Para alterar só o post, edite **Texto para publicação** e salve antes de criar a versão.
+
+Ajuste **Studio**, **Limpo** ou **Impacto**, a fonte, a cor, o tamanho e a posição vertical. Use frases ou uma palavra por vez. Selecione uma linha para visualizar a legenda no quadro real. Studio e Impacto usam a cor nos destaques, Limpo usa a cor no texto inteiro. Para incluir fontes, coloque arquivos TTF ou OTF na pasta Fontes do projeto e reabra o editor. Também é possível criar uma versão só com mudanças de estilo.
+
+Na captura ao vivo, o motor prioriza HLS combinado e aceita faixas HLS separadas de vídeo H.264 e áudio AAC da mesma transmissão, até 1080p. O acesso à fonte continua necessário.
 
 ## iPhone com o Mac
 
@@ -141,7 +145,7 @@ curl -fL --retry 2 https://huggingface.co/opencv/face_detection_yunet/resolve/ma
 
 ```bash
 bash work/app/build-editor.sh && bash work/app/compile.sh && bash work/app/Bundle.sh
-open work/kit099
+open work/kit0910
 ```
 
 Arraste **Cortes Studio.app** para **Aplicativos**. Abra-o e permita acesso a Documentos para salvar os resultados. A assinatura é local. Mantenha a pasta do motor e os modelos no disco.

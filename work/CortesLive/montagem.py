@@ -30,7 +30,7 @@ def remover(w,indices):
 
 def falado(w,d,est):
     linhas=[est.cabecalho(header)]
-    cor=est.destaque[0] if est.nome=='studio' else '47D9FF' if est.nome=='impacto' else 'FFFFFF'
+    cor=est.destaque[0] if (est.cor_editada and est.cor) or est.nome=='studio' else '47D9FF' if est.nome=='impacto' else 'FFFFFF'
     for i,(a,b,s) in enumerate(w):
         fim=min(d,w[i+1][0] if i+1<len(w) else d,b+.32)
         if fim<=a+.01:continue
@@ -104,7 +104,7 @@ def finalizar(raiz,dest,est,p,original=False):
         (tmp/'final.mp4').replace(dest.with_suffix('.mp4'))
     if not original:
         dados={k:p[k] for k in ('audio','pulso','correcao','palavra','apoio','logo','tom','nome') if k in p}
-        dados.update(estilo=est.nome,tamanho=est.tamanho,altura=est.altura,cor=est.cor)
+        dados.update(estilo=est.nome,tamanho=est.tamanho,altura=est.altura,cor=est.cor,cor_editada=est.cor_editada)
         salvar(dest.with_suffix('.visual.json'),dados)
 
 def publicar_local(dest,label,offset,metodo,demo,custom,p):

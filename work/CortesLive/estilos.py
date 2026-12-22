@@ -15,6 +15,7 @@ class Estilo:
     altura: int = 1250
     fonte: Path | None = None
     cor: str | None = None
+    cor_editada: bool = False
 
     @property
     def destaque(self):

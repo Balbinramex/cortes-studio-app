@@ -4,7 +4,7 @@ from pathlib import Path
 from uuid import uuid4
 from curadoria import ler, salvar
 from montagem import finalizar, publicar_local
-from estilos import Estilo,fonte_da_sessao
+from estilos import Estilo,fonte_da_sessao,copiar_fonte
 
 def linhas(base):
     w=ler(base.with_suffix('.json'))
@@ -14,14 +14,16 @@ def linhas(base):
 
 def visual(base):
     p=ler(base.with_suffix('.visual.json'))
-    if p is not None:return p
+    if p is not None:
+        if p.get('estilo') in ('impacto','limpo') and not p.get('cor_editada'):p['cor']=None
+        return p
     # Antes da 0.9.9 o estilo só aparecia no próprio ASS.
     p={}
     if base.with_suffix('.ass').is_file():
         s=base.with_suffix('.ass').read_text()
         m=re.search(r'\\move\(530,\d+,530,(\d+)|\\pos\(540,(\d+)',s)
         if m:p['altura']=int(m[1] or m[2])
-        m=re.search(r'\\1c&H([A-Fa-f0-9]{6})&',s)
+        m=re.search(r'\\1c&H([A-Fa-f0-9]{6})&',next((linha for linha in s.splitlines() if linha.startswith('Dialogue: 1') and r'\1c&H' in linha and 'FFFFFF' not in linha),''))
         if m:p['cor']='#'+m[1][4:]+m[1][2:4]+m[1][:2]
         if r'\bord5' in s:p['estilo']='impacto'
         elif r'\bord3' in s:p['estilo']='limpo'
@@ -29,20 +31,80 @@ def visual(base):
         elif r'\move(' in s:
             m=re.search(r'\\fs(\d+)\\blur',s)
             if m:p['tamanho']=max(70,min(130,round(int(m[1])*100/88)))
+    if p.get('estilo') in ('impacto','limpo') or p.get('cor','').upper()=='#9FEAFF':p['cor']=None
     return p
 
-def corrigir(raiz,base,item,alteracoes):
+def fontes(raiz,base):
+    # O cliente escolhe uma chave do catálogo. Nunca aceita caminhos de arquivos da requisição.
+    from curadoria import perfil_ativo
+    opcoes={'original':fonte_da_sessao(base.parent),'padrao':None}
+    ativa=perfil_ativo(raiz).get('fonte')
+    if ativa and Path(ativa).is_file():opcoes['perfil']=Path(ativa)
+    pastas=[Path.home()/'Library/Fonts',Path('/System/Library/Fonts/Supplemental'),
+            Path(os.environ.get('WINDIR','C:/Windows'))/'Fonts',raiz/'Fontes']
+    for pasta in pastas:
+        if not pasta.is_dir():continue
+        for arq in sorted(pasta.iterdir()):
+            if arq.suffix.lower() not in ('.ttf','.otf') or arq.is_symlink() or not arq.is_file():continue
+            if pasta.name=='Supplemental' or pasta==pastas[2]:
+                if arq.stem.lower() not in ('arial bold','arial','arialbd','impact','georgia bold','georgiab','verdanab','verdana bold'):continue
+            if any(c in arq.name for c in '/\\:') or len(arq.name)>100:continue
+            opcoes.setdefault(arq.name,arq)
+    return opcoes
+
+def preferencias(raiz,base):
+    p=visual(base)
+    return dict(estilo=p.get('estilo','studio'),cor=p.get('cor'),altura=p.get('altura',1250),
+                tamanho=p.get('tamanho',100),palavra=bool(p.get('palavra')),fonte='original',
+                fontes=list(fontes(raiz,base)))
+
+def preparar(raiz,base,alteracoes,aparencia):
     w=linhas(base)
-    if not isinstance(alteracoes,dict) or not alteracoes:raise ValueError('Edite pelo menos uma linha.')
+    if not isinstance(alteracoes,dict):raise ValueError('Confira as legendas.')
+    p=visual(base)
+    if not isinstance(aparencia,dict) or set(aparencia)-{'estilo','cor','tamanho','altura','palavra','fonte'}:
+        raise ValueError('Ajustes de legenda inválidos.')
+    chave=aparencia.get('fonte','original')
+    opcoes=fontes(raiz,base)
+    if not isinstance(chave,str) or chave not in opcoes:raise ValueError('Selecione uma fonte da lista.')
+    p.update(aparencia)
+    if (any(type(p.get(k,0)) is not int for k in ('altura','tamanho')) or
+        type(p.get('palavra',False)) is not bool or (p.get('cor') is not None and not isinstance(p['cor'],str))):
+        raise ValueError('Confira o tamanho, posição e cor.')
+    est=Estilo(p.get('estilo','studio'),p.get('tamanho',100),p.get('altura',1250),opcoes[chave],p.get('cor'),True)
     for i,txt in alteracoes.items():
         if not re.fullmatch(r'0|[1-9]\d{0,4}',i) or int(i)>=len(w):raise ValueError('Linha inválida.')
         if not isinstance(txt,str) or not 1<=len(txt.strip())<=72 or not txt.isprintable() or re.search(r'[{}\\]',txt):
             raise ValueError('Digite de 1 a 72 caracteres por linha, sem chaves ou barras invertidas.')
         w[int(i)][2]=txt.strip()
+    return w,p,est
+
+def previa(raiz,base,d):
+    import base64,subprocess
+    from motion import FF,captions
+    from montagem import falado
+    w,p,est=preparar(raiz,base,d.get('alteracoes',{}),d.get('aparencia',{}))
+    indice=d.get('indice',0)
+    if type(indice) is not int or not 0<=indice<len(w):raise ValueError('Escolha uma fala.')
+    a,b,_=w[indice]
+    instante=max(.0,a+min(.22,max(.045,(b-a)/2)))
+    duracao=max(w[-1][1]+.4,instante+.1)
+    with tempfile.TemporaryDirectory(dir=raiz) as tmp:
+        caminho=Path(tmp)
+        ass=(falado if p.get('palavra') else captions)(w,duracao,est)
+        (caminho/'fala.ass').write_text(ass,encoding='utf8')
+        filtro=f'setpts=PTS+{instante:.4f}/TB,ass=fala.ass'+copiar_fonte(est.fonte,caminho)+',scale=432:768'
+        r=subprocess.run([FF,'-nostdin','-v','error','-threads','2','-ss',str(instante),'-i',str(base.with_suffix('.base.mp4').resolve()),
+                          '-an','-vf',filtro,'-frames:v','1','-q:v','3','-f','image2pipe','-c:v','mjpeg','pipe:1'],
+                         cwd=tmp,capture_output=True,timeout=18)
+        if r.returncode or not r.stdout:raise ValueError('Não foi possível mostrar este quadro. Selecione outra fala.')
+        return 'data:image/jpeg;base64,'+base64.b64encode(r.stdout).decode('ascii')
+
+def corrigir(raiz,base,item,alteracoes,aparencia=None):
+    if not alteracoes and not aparencia:raise ValueError('Edite uma linha ou altere o estilo da legenda.')
+    w,p,est=preparar(raiz,base,alteracoes,{} if aparencia is None else aparencia)
     m=ler(base.with_suffix('.meta.json'))
-    p=visual(base)
     p.update(nome=item.get('perfil',''),tom=m.get('tom',''))
-    est=Estilo(p.get('estilo','studio'),p.get('tamanho',100),p.get('altura',1250),fonte_da_sessao(base.parent),p.get('cor'))
     destino=raiz/'Meus Cortes'/(time.strftime('%Y%m%d-%H%M%S')+'-'+uuid4().hex[:8])
     with tempfile.TemporaryDirectory(dir=raiz) as tmp:
         pasta=Path(tmp)/'versao'
