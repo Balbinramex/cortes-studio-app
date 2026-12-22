@@ -17,13 +17,13 @@ class Gravacao(unittest.TestCase):
 
     @patch('reprise.yt_path',return_value='yt-dlp')
     @patch('reprise.gravacao')
-    @patch('reprise.sp.run')
+    @patch('reprise.consultar')
     def test_inicio_video(self,probe,download,_):
         for status,duration,total in [('not_live',2812,120),('was_live',31,31)]:
             with self.subTest(status=status):
                 probe.return_value=Mock(returncode=0,stdout=f'{status}|NA|{duration}')
                 baixar(URL,2,self.root,self.log,self.check)
-                download.assert_called_with(URL,self.root,total,self.log,self.check)
+                download.assert_called_with(URL,self.root,total,self.log,self.check,ipv4=False)
 
     @patch('reprise.yt_path',return_value='yt-dlp')
     @patch('reprise.sp.Popen')

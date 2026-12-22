@@ -28,7 +28,7 @@ class Perfil(unittest.TestCase):
         self.assertFalse(selecionar(w,'local',choose,lambda a,b:False))
         self.assertFalse(selecionar(w[:-1],'local',choose,lambda a,b:True))
     def test_dvr(self):
-        with patch('reprise.prefixo',return_value=['yt-dlp','--live-from-start']),patch('reprise.sp.run') as p,patch('reprise.juntar') as join:
+        with patch('reprise.yt_path',return_value='yt-dlp'),patch('reprise.prefixo',return_value=['yt-dlp','--live-from-start']),patch('reprise.consultar') as p,patch('reprise.juntar') as join:
             p.return_value.returncode=0
             p.return_value.stdout='is_live|10000|NA'
             baixar('https://youtube.com/live/123',10,Path('.'),print,lambda:None)

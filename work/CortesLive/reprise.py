@@ -118,19 +118,85 @@ def motivo(erro):
         ('403 forbidden','Acesso ao vídeo recusado (403)'),
         ('http error 429','Limite de consultas do YouTube'),
         ('sign in','O YouTube pediu login'),
+        ('private video','Vídeo privado'),
+        ('video unavailable','Vídeo indisponível'),
+        ('getaddrinfo','Não foi possível localizar o YouTube. Verifique o DNS'),
+        ('resolve host','Não foi possível localizar o YouTube. Verifique o DNS'),
+        ('certificate_verify_failed','O certificado TLS não pôde ser validado'),
+        ('no supported javascript runtime','Instale o Deno e reabra o app'),
+        ('timed out','Tempo de conexão esgotado'),
         ('unable to download','Falha ao receber dados'),
         ('invalid data','Formato de mídia inválido'),
-        ('timed out','Tempo de conexão esgotado'),
         ('not seekable','Fonte sem suporte a busca'),
     ]:
         if chave in erro.lower():return aviso
     return 'Falha ao ler a gravação'
 
 
-def gravacao(url,folder,secs,log,check):
+def consultar(cmd, limite, log, check):
+    # O processo de consulta também pode abrir um runtime JavaScript.
+    proc = sp.Popen(cmd, stdin=sp.DEVNULL, stdout=sp.PIPE, stderr=sp.PIPE,
+                    text=True, encoding='utf-8', errors='replace', start_new_session=os.name!='nt')
+    inicio = time.monotonic()
+    proximo = 10
+    try:
+        while True:
+            check()
+            try:
+                saida, erro = proc.communicate(timeout=1)
+                return sp.CompletedProcess(cmd, proc.returncode, saida, erro)
+            except sp.TimeoutExpired:
+                segundos = int(time.monotonic() - inicio)
+                if segundos >= limite:
+                    raise
+                if segundos >= proximo:
+                    log('Aguardando o YouTube •', segundos, 's de', limite, 's')
+                    proximo += 10
+    finally:
+        encerrar(proc)
+        proc.stdout.close()
+        proc.stderr.close()
+
+
+def disponibilidade(url, log, check):
+    # Evita montar a transmissão inteira só para descobrir a duração.
+    base = [yt_path(), '--ignore-config', '--no-playlist', '--no-mark-watched',
+            '--skip-download', '--no-live-from-start', '--ignore-no-formats-error',
+            '--socket-timeout', '15', '--retries', '1', '--extractor-retries', '1',
+            '--print', '%(live_status)s|%(release_timestamp)s|%(duration)s']
+    tentativas = [(30, ['--extractor-args', 'youtube:skip=hls,dash']), (90, ['--force-ipv4'])]
+    for i, (limite, opcoes) in enumerate(tentativas):
+        check()
+        log('Consultando o YouTube • tentativa', i+1, 'de 2')
+        try:
+            p = consultar(base + opcoes + ['--', url], limite, log, check)
+        except sp.TimeoutExpired:
+            aviso = 'Tempo de conexão esgotado'
+        else:
+            check()
+            linhas = [linha.split('|') for linha in p.stdout.splitlines() if linha.count('|')==2]
+            if not p.returncode and len(linhas)==1 and linhas[0][0] in (
+                    'is_live', 'was_live', 'not_live', 'post_live', 'is_upcoming'):
+                return linhas[0], opcoes == ['--force-ipv4']
+            aviso = motivo(p.stderr or '')
+            if any(x in aviso for x in ('login', 'Limite', 'privado', 'indisponível', 'TLS')):
+                raise SystemExit(aviso+'. Confira o acesso ou abra um arquivo local.')
+        if not i:
+            log(aviso+'. Tentando a consulta completa por IPv4.')
+    log(aviso+'. Tentando importar apenas vídeos já publicados.')
+    return None, False
+
+
+def gravacao(url,folder,secs,log,check,*,ipv4=False,confirmar=False):
     # O vídeo publicado pode oferecer apenas HLS ou uma faixa já combinada.
     # O yt-dlp coordena os formatos da mesma consulta e limita o intervalo.
     base=[a for a in prefixo() if a!='--live-from-start']+['--no-live-from-start']
+    if ipv4:
+        base.append('--force-ipv4')
+    if confirmar:
+        # Se o status não chegou, nunca trocar o início pela imagem de agora.
+        base += ['--match-filters', 'live_status=was_live', '--match-filters', 'live_status=not_live',
+                 '--print', 'before_dl:%(duration)s', '--no-simulate']
     formatos=['bv[vcodec^=avc1][height<=1080]+ba[acodec^=mp4a]/b[height<=1080]/bv[height<=1080]+ba',
               'b[height<=720]/bv[height<=720]+ba']
     for i,fmt in enumerate(formatos):
@@ -139,11 +205,14 @@ def gravacao(url,folder,secs,log,check):
         cmd=base+['--download-sections',f'*0-{secs}','--no-part','--ffmpeg-location',str(FF),
                   '-f',fmt,'--merge-output-format','mp4','-o',target.name,'--',url]
         log('Importando gravação do YouTube • até',secs,'s' if not i else 's • compatibilidade')
-        with tempfile.TemporaryFile() as erros:
-            proc=sp.Popen(cmd,cwd=folder,stdin=sp.DEVNULL,stdout=sp.DEVNULL,stderr=erros,start_new_session=os.name!="nt")
+        if i and not ipv4:
+            cmd.insert(1,'--force-ipv4')
+        with tempfile.TemporaryFile() as erros, tempfile.TemporaryFile() as dados:
+            proc=sp.Popen(cmd,cwd=folder,stdin=sp.DEVNULL,stdout=dados,stderr=erros,start_new_session=os.name!="nt")
             try:
                 last=ping=time.monotonic()
                 size=0
+                esgotou=False
                 while proc.poll() is None:
                     check()
                     if shutil.disk_usage(folder).free<2_500_000_000:
@@ -151,16 +220,26 @@ def gravacao(url,folder,secs,log,check):
                     atual=sum(f.stat().st_size for f in folder.glob(target.stem+'*') if f.is_file())
                     now=time.monotonic()
                     if atual>size:size=atual;last=now
-                    if now-last>90:raise SystemExit('A plataforma parou de entregar a gravação.')
+                    if now-last>90:
+                        esgotou=True
+                        break
                     if now-ping>10:
                         log('Recebendo vídeo e áudio •',size//1000000,'MB')
                         ping=now
                     time.sleep(.3)
             finally:
                 encerrar(proc)
-            if proc.returncode==0 and target.is_file():
+            if esgotou:
+                aviso='O YouTube não enviou dados por 90 segundos. Confira a rede e o Deno'
+            elif proc.returncode==0 and target.is_file():
+                if confirmar:
+                    dados.seek(0)
+                    try:secs=min(secs,int(float(dados.read(100).strip())))
+                    except (ValueError,OverflowError):pass
                 try:return validar(target,secs)
                 except (SystemExit,sp.SubprocessError,ValueError):aviso='A gravação chegou incompleta'
+            elif confirmar and proc.returncode==0:
+                raise SystemExit('Não foi possível confirmar uma gravação publicada. Para uma live, confira o retrocesso e tente novamente.')
             else:
                 erros.seek(0)
                 aviso=motivo(erros.read(32768).decode(errors='replace'))
@@ -172,13 +251,13 @@ def gravacao(url,folder,secs,log,check):
 def baixar(url,minutes,folder,log,check):
     if urlsplit(url).hostname not in ('youtube.com','www.youtube.com','m.youtube.com','youtu.be') or not url.startswith('https://') or not 1<=minutes<=180:
         raise SystemExit('Use um link público do YouTube e escolha entre 1 e 180 minutos.')
-    log('Consultando a disponibilidade da reprise')
-    try:
-        p=sp.run(prefixo()+['--skip-download','--print','%(live_status)s|%(release_timestamp)s|%(duration)s','--',url],capture_output=True,text=True,timeout=45)
-    except sp.TimeoutExpired: raise SystemExit('Tempo esgotado ao consultar a reprise.')
+    if not shutil.which('deno'):
+        log('Deno não encontrado. Algumas gravações exigem Deno. Consulte o guia de instalação.')
+    info, ipv4 = disponibilidade(url,log,check)
     check()
-    if p.returncode or p.stdout.count('|')!=2:raise SystemExit('Falha de rede ou reprise indisponível no YouTube. Abra os vídeos locais.')
-    status,start,total=p.stdout.strip().split('|')
+    if info is None:
+        return gravacao(url,folder,minutes*60,log,check,confirmar=True)
+    status,start,total=info
     secs=minutes*60
     if status=='is_live':
         # Não recuar para um formato do momento atual se o início não estiver disponível.
@@ -186,10 +265,13 @@ def baixar(url,minutes,folder,log,check):
         if not start.isdigit(): raise SystemExit('O YouTube não informou o horário de início.')
         secs=min(secs,int(time.time())-int(start)-25)
     elif status in ('was_live','not_live'):
-        if total!='NA':secs=min(secs,int(float(total)))
+        if total!='NA':
+            try:secs=min(secs,int(float(total)))
+            except (ValueError,OverflowError):raise SystemExit('Duração inválida retornada pelo YouTube.')
     else:raise SystemExit('A reprise ainda está em processamento ou a transmissão não começou.')
     if secs<10:raise SystemExit('Ainda não há vídeo suficiente para analisar.')
-    if status!='is_live':return gravacao(url,folder,secs,log,check)
+    if status!='is_live':
+        return gravacao(url,folder,secs,log,check,ipv4=ipv4)
     log('Obtendo o início com áudio • até',secs,'s')
-    cmds=[prefixo()+['-f',fmt+kind,'-o','-','--',url] for fmt in ('bv[vcodec^=avc1][height<=1080]','ba[acodec^=mp4a]')]
+    cmds=[prefixo()+(['--force-ipv4'] if ipv4 else [])+['-f',fmt+kind,'-o','-','--',url] for fmt in ('bv[vcodec^=avc1][height<=1080]','ba[acodec^=mp4a]')]
     return juntar(cmds,folder,secs,log,check)

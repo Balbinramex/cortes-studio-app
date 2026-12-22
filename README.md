@@ -1,8 +1,8 @@
-# Cortes Studio · 0.8.0
+# Cortes Studio · 0.8.1
 
 Transforme uma gravação ou live em cortes verticais com legendas em português. O app procura falas completas, acompanha o rosto em cena e gera vídeos **1080 × 1920 a 30 fps** para você revisar antes de publicar.
 
-[Baixar o código em ZIP](https://github.com/Balbinramex/cortes-studio-app/archive/refs/heads/main.zip) · [Windows](#windows) · [macOS](#macos) · [Primeiro corte](#primeiro-corte) · [Trocar o azul](#legendas) · [Ajuda](#ajuda)
+[Baixar o código em ZIP](https://github.com/Balbinramex/cortes-studio-app/archive/refs/heads/main.zip) · [Windows](#windows) · [macOS](#macos) · [Primeiro corte](#primeiro-corte) · [Trocar o azul](#legendas) · [Atualizações](#atualizações) · [Ajuda](#ajuda)
 
 O ZIP contém o código e os scripts de instalação. Extraia a pasta antes de começar. No Windows, use o iniciador. No Mac, compile o aplicativo seguindo as instruções abaixo.
 
@@ -42,7 +42,7 @@ Para Windows 10 ou 11 x64 com Python 3.12, Tcl/Tk e o iniciador `py`. A interfac
 4. Siga o [tutorial](#primeiro-corte). No primeiro processamento, mantenha a internet conectada para baixar o Whisper base multilíngue e, se o foco estiver ligado, o detector YuNet. Os modelos ficam em cache.
 5. Use **Abrir pasta** para acessar `%USERPROFILE%\Videos\Cortes Studio`. A fila e os aprovados ficam nessa pasta mesmo depois de atualizar o código.
 
-Para atualizar, feche o programa e extraia a nova versão em outra pasta. Inicie o novo `.cmd`. Para testar apenas a instalação e a abertura da janela, execute `.\Cortes-Studio.cmd --teste` no PowerShell, na pasta extraída.
+**Quem está na 0.8.0 precisa baixar o ZIP atualizado uma vez.** Feche o programa antigo, extraia a nova pasta fora da anterior e abra o novo **Cortes-Studio.cmd**. A fila continua no mesmo local. Para testar apenas a instalação e a abertura da janela, execute `.\Cortes-Studio.cmd --teste` no PowerShell, na pasta extraída.
 
 ## macOS
 
@@ -78,12 +78,21 @@ curl -fL --retry 2 https://huggingface.co/opencv/face_detection_yunet/resolve/ma
 
 ```bash
 bash work/app/build-editor.sh && bash work/app/compile.sh && bash work/app/Bundle.sh
-open work/kit080
+open work/kit081
 ```
 
 Arraste **Cortes Studio.app** para **Aplicativos**. Abra-o e permita acesso a Documentos para salvar os resultados. A assinatura é local. Mantenha a pasta do motor e os modelos no disco.
 
 Se você usa uma pasta de dados anterior, defina `CORTES_DADOS` e `CORTES_ENGINE` com os caminhos absolutos antes de executar `Bundle.sh`. O primeiro deve conter `work/CortesLive/rapido.bin` e o segundo, `.venv` e `assets/models`. Esses caminhos ficam gravados na sua cópia local do app.
+
+## Atualizações
+
+A partir da versão 0.8.1, **Verificar ao abrir** vem ativado. Na abertura, o app consulta a branch `main` do repositório público. Se houver mudanças, ele mostra o identificador e a mensagem do último commit, depois pergunta se você deseja preparar a atualização. Aguarda a conclusão de um corte em andamento antes de perguntar. Se você recusar, pode voltar a consultar quando quiser.
+
+- **Windows**. Use **Verificar atualizações** na barra superior ou desmarque **Verificar ao abrir**. Ao aceitar, aguarde a mensagem de conclusão. Feche o app e abra o mesmo `Cortes-Studio.cmd` para usar a cópia nova. Cada atualização utiliza uma pasta isolada em `.versoes`, com espaço próprio para o Python e dependências. O iniciador só muda de versão depois de testar a abertura da janela. Para voltar à cópia original, feche o app e renomeie `.versoes/ativa` para `ativa.bak`.
+- **Mac**. Abra o menu **Atualizações**. Ao aceitar, aguarde a compilação local com o Xcode. Clique em **Mostrar no Finder**, encerre o app e arraste a cópia nova para **Aplicativos**. A versão em execução fica intacta até você concluir a troca.
+
+A consulta usa o GitHub sem login e não envia vídeos, links da fonte, fotos ou transcrições. A verificação manual avisa se estiver sem conexão. O pacote é baixado somente após a confirmação. O app compara os arquivos com os do commit exibido antes de usar a atualização. Guarde o código em uma pasta separada das mídias.
 
 ## YouTube e transmissões
 
@@ -150,6 +159,7 @@ Editar o texto do post altera `Texto.txt`. Para evitar legendas duplicadas, não
 | Erro de DLL ao importar o Whisper | Instale o [Microsoft Visual C++ Redistributable x64](https://aka.ms/vs/17/release/vc_redist.x64.exe) e execute o iniciador novamente. |
 | Falta o filtro `ass` | Instale a versão completa do FFmpeg com libass. Confira os comandos de verificação da sua plataforma. |
 | O modelo de voz não abriu | No Mac, confira o arquivo `rapido.bin` e o comando `whisper-cli`. No Windows, confira a conexão para o primeiro download. |
+| O YouTube demora para responder | A primeira consulta leva até 30 s. Se necessário, o app repete por IPv4 por até 90 s e tenta a importação direta apenas para gravações publicadas. Use **Parar** para cancelar. Confira o acesso ao vídeo no navegador, o comando `deno --version` e a conexão. Como alternativa, escolha **Vídeos** e abra a gravação local. |
 | O YouTube deixou de abrir | Atualize o yt-dlp com `brew upgrade yt-dlp` no Mac ou `.\.venv\Scripts\python.exe -m pip install -U "yt-dlp[default]"` no Windows. |
 | A exportação parou | Verifique o espaço livre. Reserve vários GB para a mídia temporária e os cortes. |
 

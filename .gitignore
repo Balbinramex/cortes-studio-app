@@ -70,3 +70,4 @@ work/CortesLive/Revisao/
 *.review.json
 *.exe
 *.dll
+.versoes/
