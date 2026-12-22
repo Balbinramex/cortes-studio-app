@@ -267,6 +267,8 @@ class Pagina(BaseHTTPRequestHandler):
         r=self.rota()
         if r is None:return self.send_error(404)
         if not s.alvo:m.ultimo=time.monotonic()
+        if r=='Cortes-Studio.svg':
+            return self.responder((MOTOR/r).read_bytes(),'image/svg+xml')
         if r=='':
             if s.alvo:
                 html=CELULAR
@@ -330,7 +332,7 @@ class Pagina(BaseHTTPRequestHandler):
 
 CELULAR="""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{background:#14161a;color:white;font:17px system-ui;text-align:center}video{height:65vh;max-width:96%}button{background:#ff7646;border:0;padding:16px;border-radius:12px;font-size:18px}</style>
-<h2>Revisar corte</h2><video src="video/atual" controls playsinline></video><p>Confira a voz e as legendas antes de aprovar.</p>
+<link rel="icon" href="Cortes-Studio.svg"><h2><img width="36" height="36" style="vertical-align:middle" src="Cortes-Studio.svg" alt=""> Revisar corte</h2><video src="video/atual" controls playsinline></video><p>Confira a voz e as legendas antes de aprovar.</p>
 <button onclick="aprovar(this)">Aprovar este corte</button><script>async function aprovar(b){let r=await fetch('acao',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({acao:'aprovar'})});b.textContent=r.ok&&(await r.json()).valor?'Aprovado':'Confira o link no computador';b.disabled=true}</script>"""
 
 def servidor_web(m,ip='127.0.0.1',alvo=None):

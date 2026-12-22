@@ -100,7 +100,14 @@ def iniciar(raiz=RAIZ, teste=False):
 
     raiz.mkdir(parents=True, exist_ok=True)
     tela = tk.Tk()
-    tela.title('Cortes Studio 0.9.0')
+    tela.title('Cortes Studio 0.9.1')
+    from base64 import b64decode
+    from io import BytesIO
+    # O atualizador das versões anteriores trata todos os arquivos como texto.
+    with Image.open(BytesIO(b64decode(MOTOR.with_name('Cortes-Studio.ico.b64').read_bytes()))) as icone:
+        logo=ImageTk.PhotoImage(icone.ico.getimage((32,32)))
+        tela.iconphoto(True,logo,ImageTk.PhotoImage(icone.ico.getimage((16,16))),
+                       ImageTk.PhotoImage(icone.ico.getimage((64,64))))
     tela.geometry('990x670')
     tela.minsize(850,590)
     estilo = ttk.Style(tela)
@@ -139,7 +146,7 @@ def iniciar(raiz=RAIZ, teste=False):
             parent=tela)
         (raiz/'.tutorial080').touch()
     topo=linha()
-    ttk.Label(topo,text='Cortes Studio',font=('Segoe UI',19,'bold')).pack(side='left',padx=(0,18))
+    ttk.Label(topo,text=' Cortes Studio',image=logo,compound='left',font=('Segoe UI',19,'bold')).pack(side='left',padx=(0,18))
     botao(topo,'Painel',lambda:sp.Popen([sys.executable,'-B','-X','utf8',str(MOTOR.with_name('painel.py')),str(raiz)]))
     botao(topo,'Tutorial',ajuda)
     botao(topo,'Abrir pasta',lambda:os.startfile(str(raiz)))

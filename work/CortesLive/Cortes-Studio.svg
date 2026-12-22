@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-labelledby="titulo">
+  <title id="titulo">Cortes Studio</title>
+  <defs>
+    <linearGradient id="laranja" gradientUnits="userSpaceOnUse" x1="300" y1="64" x2="730" y2="964">
+      <stop stop-color="#ff9447"/>
+      <stop offset="1" stop-color="#ff3c1a"/>
+    </linearGradient>
+    <clipPath id="play">
+      <path d="M340 280 Q340 203 406 239 L797 473 Q864 512 797 551 L406 785 Q340 821 340 744 Z"/>
+    </clipPath>
+  </defs>
+  <rect x="74" y="74" width="876" height="876" rx="204" fill="url(#laranja)"/>
+  <path clip-path="url(#play)" fill="#0f1217" fill-rule="evenodd" d="M0 0H1024V1024H0Z M338 864L560 173H636L414 864Z"/>
+</svg>

@@ -104,10 +104,14 @@ class Painel(unittest.TestCase):
             return resposta.status,b
         url='/'+s.chave+'/'
         self.assertEqual(acesso('/estado')[0],404)
+        self.assertIn(b'Cortes-Studio.svg',acesso(url)[1])
+        self.assertIn(b'<svg',acesso(url+'Cortes-Studio.svg')[1])
         self.assertEqual(acesso(url+'estado')[0],200)
         self.assertEqual(acesso(url+'acao',{'acao':'parar'},'https://example.org')[0],403)
         self.assertEqual(acesso(url+'acao',{'acao':'parar'})[0],200)
         s.alvo='unico'
+        self.assertIn(b'Cortes-Studio.svg',acesso(url)[1])
+        self.assertEqual(acesso(url+'Cortes-Studio.svg')[0],200)
         self.assertEqual(acesso(url+'estado')[0],404)
         self.assertEqual(acesso(url+'acao',{'acao':'diagnostico'})[0],403)
         s.vence=0
