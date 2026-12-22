@@ -61,12 +61,18 @@ struct MenuAtualizacao: View {
                 if let sha=info["sha"], livre {preparar(sha)}
             }
         } message:{ info in
-            Text("GitHub · main · "+String((info["sha"] ?? "").prefix(8))+"\n\n"+(info["resumo"] ?? "")+"\n\nO Mac vai compilar uma cópia separada. Conclua a troca pelo Finder.")
+            Text(verbatim: mensagemDaOferta(info))
         }
         .alert("Atualizações",isPresented:Binding(get:{!ui.aviso.isEmpty},set:{if !$0 {ui.aviso=""}})){
             if let pronta = ui.pronta {Button("Mostrar no Finder"){revelar(pronta)}}
             Button("OK",role:.cancel){}
         } message:{ Text(ui.aviso) }
+    }
+
+    private func mensagemDaOferta(_ info: [String:String]) -> String {
+        let identificador = String((info["sha"] ?? "").prefix(8))
+        let resumo = info["resumo"] ?? ""
+        return "GitHub · main · \(identificador)\n\n\(resumo)\n\nO Mac vai compilar uma cópia separada. Conclua a troca pelo Finder."
     }
 
     private func revelar(_ app:URL){
