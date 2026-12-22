@@ -2,7 +2,7 @@
   <img src="work/CortesLive/Cortes-Studio.svg" alt="Logo do Cortes Studio" width="112" height="112">
 </p>
 
-<h1 align="center">Cortes Studio · 0.9.3</h1>
+<h1 align="center">Cortes Studio · 0.9.9</h1>
 
 Transforme uma gravação ou live em cortes verticais com legendas em português. O app procura falas completas, acompanha o rosto em cena e gera vídeos **1080 × 1920 a 30 fps** para você revisar antes de publicar.
 
@@ -18,6 +18,22 @@ Abra a [página de versões](https://github.com/Balbinramex/cortes-studio-app/re
 
 O ZIP contém o código e os scripts de instalação. Extraia a pasta antes de começar. No Windows, use o iniciador. No Mac, compile o aplicativo seguindo as instruções abaixo.
 
+## Reprises do Panda Video
+
+Cole o endereço HTTPS de um player Panda Video no campo de link. Use uma gravação autorizada no formato de player com caminho `/embed/?v=…`. O app escolhe a maior resolução com áudio disponível e importa a parte selecionada. Suporta reprises VOD com faixas fMP4 separadas em intervalos de bytes. Para transmissões em andamento, conteúdo protegido e outros formatos, aguarde a reprise ou use um MP4 autorizado.
+
+- **Mac**. Abra as opções de captura. Escolha início e duração em minutos. Duração zero vai até o fim.
+- **Windows**. Ajuste **Início Panda (min)** e **Minutos**. Para a gravação inteira, use zero em ambos. Ao atualizar uma instalação anterior no Mac, rode o instalador de dependências para incluir requests.
+- Para começar na marca de uma hora, informe 60 no início. Use 2 minutos para um primeiro teste. Selecione palavras-chave ou deixe a seleção editorial automática. O tempo na fila é relativo à gravação completa.
+
+## Corrigir um texto
+
+Abra **Painel → Fila**, selecione o corte e expanda **Editar legendas do vídeo**. Ouça a fala pelo botão de tempo. Corrija o texto e clique em **Criar versão corrigida**. A cópia mantém a base e os tempos, com novos MP4, SRT e ASS. A edição requer uma base limpa. Sem ela, reimporte o original. Para retirar áudio, use o controle separado **Editar pela transcrição**. Para alterar só o post, edite **Texto para publicação** e salve antes de criar a versão.
+
+## iPhone com o Mac
+
+Em **Painel → Lives e entrega → Conectar iPhone pelo Mac**, gere um código e abra o endereço indicado no Safari, na mesma rede de confiança. Para fixar o atalho, use **Compartilhar → Adicionar à Tela de Início** e abra o ícone antes de inserir o código. Ele vale cinco minutos e permite um aparelho. Mantenha o Mac acordado e o painel aberto. A sessão permite assistir, baixar, editar e pedir uma reprise com o perfil ativo por até oito horas. **Desligar** revoga o acesso. HTTP local sem criptografia. Evite redes públicas. Sem instalação de perfil, assinatura iOS ou envio de arquivos para um servidor externo pelo recurso de conexão.
+
 ## Primeiro corte
 
 O guia **Seu primeiro corte** abre na primeira execução. Clique em **Tutorial** para revê-lo.
@@ -31,13 +47,13 @@ O guia **Seu primeiro corte** abre na primeira execução. Clique em **Tutorial*
 
 ## Legendas para Reels e Shorts
 
-Nos novos cortes, **Texto do post** já recebe uma sugestão editável. O app usa a transcrição, o título e as notas de abertura e fechamento para escolher uma pergunta, uma ideia ou um contraste. Quando há contexto, acrescenta uma fala de apoio e um convite ao leitor. Os tons Conversacional, Direto e Didático ficam em **Painel → Perfis**.
+A sugestão de post busca um exemplo ou uma pergunta relacionada ao assunto. A transcrição fica separada. Quando faltar contexto ou o modelo local estiver indisponível, o campo pode ficar vazio. Você pode escrever o texto manualmente.
 
 1. Selecione um corte novo ou antigo. No Mac, abra **Texto do post → Sugerir legenda**. No Windows e no Painel, use **Sugerir para Reels** ou **Sugerir para Shorts**.
 2. Compare o texto de **Reels** com a versão curta de **Shorts**. Use a primeira linha como título do Short e, se houver, o segundo parágrafo como descrição.
 3. **Copiar sugestão** preserva o texto atual. **Usar no post** substitui o texto no editor. No Mac a mudança é salva imediatamente, inclusive em Aprovados. No Painel, salve ou aprove depois de revisar. No Windows, aprove para salvar.
 
-As sugestões da prévia são montadas no computador com regras de redação. Confira nomes, números, transcrição e contexto. Uma fala truncada pode gerar só um trecho para revisar. A legenda da publicação é separada das legendas do vídeo e não altera a nota editorial.
+A redação usa regras locais e, em Macs compatíveis, pode consultar o modelo disponível no próprio aparelho. Confira contexto e autoria antes de publicar.
 
 ## Cortar por palavras-chave
 
@@ -105,7 +121,7 @@ ENGINE="$HOME/.local/share/cortes-studio/engine"
 DADOS="$HOME/Documents/Cortes Studio"
 mkdir -p "$ENGINE/assets/models" "$DADOS/work/CortesLive" work/clang
 python3.12 -m venv "$ENGINE/.venv"
-"$ENGINE/.venv/bin/python" -m pip install numpy opencv-python Pillow onnxruntime kaldi-native-fbank psutil pycapcut==0.0.4
+"$ENGINE/.venv/bin/python" -m pip install requests numpy opencv-python Pillow onnxruntime kaldi-native-fbank psutil pycapcut==0.0.4
 command -v whisper-cli ffprobe yt-dlp
 "$(brew --prefix ffmpeg-full)/bin/ffmpeg" -hide_banner -filters | grep ' ass '
 ```
@@ -125,7 +141,7 @@ curl -fL --retry 2 https://huggingface.co/opencv/face_detection_yunet/resolve/ma
 
 ```bash
 bash work/app/build-editor.sh && bash work/app/compile.sh && bash work/app/Bundle.sh
-open work/kit093
+open work/kit099
 ```
 
 Arraste **Cortes Studio.app** para **Aplicativos**. Abra-o e permita acesso a Documentos para salvar os resultados. A assinatura é local. Mantenha a pasta do motor e os modelos no disco.

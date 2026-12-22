@@ -22,7 +22,7 @@ def titular(words):
 def sugerir(words,scores=(),tom=''):
     from redacao import sugestoes
     titulo=titular(words)
-    return titulo,sugestoes(texto(words),titulo,scores,tom)['reels']
+    return titulo,sugestoes(texto(words),titulo,scores,tom,automatico=True)['reels']
 
 def nota(words,duration):
     texto_inicial=texto(words)[:115]

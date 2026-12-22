@@ -68,12 +68,15 @@ private let profiles:[URL] = {
     @Published var onlyPerson = false
     @Published var rewind=true
     @Published var minutes=2
+    @Published var pandaInicio=0
+    @Published var pandaDuracao=0
+    var isPanda:Bool { URL(string:link.trimmingCharacters(in:.whitespacesAndNewlines))?.host?.lowercased().hasSuffix(".tv.pandavideo.com.br") == true }
     @Published var history=false
     @Published var confirmVoice=false
     var personName:String {person.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty ? "Referência" : person.trimmingCharacters(in:.whitespacesAndNewlines)}
     var isLocal:Bool {link.hasPrefix("/")}
     var isReplay:Bool {rewind && !isLocal && ["youtube.com","youtu.be","www.youtube.com","m.youtube.com"].contains(URL(string:link)?.host?.lowercased() ?? "")}
-    var actionName:String {isLocal ? "Gerar cortes" : isReplay ? "Buscar do início":"Iniciar captura"}
+    var actionName:String {isPanda ? "Gerar cortes" : isLocal ? "Gerar cortes" : isReplay ? "Buscar do início":"Iniciar captura"}
     var sources:[String] {isLocal ? [link]+extras : []}
     func choosePhotos(){
         let p=NSOpenPanel()
@@ -230,6 +233,7 @@ private let profiles:[URL] = {
             args+=["--pessoa",personName]
         }
         if runningFile {for file in extras {args+=["--mais",file]}}
+        else if isPanda {args+=["--panda-inicio",String(pandaInicio),"--panda-minutos",String(pandaDuracao)]}
         else if isReplay {args+=["--reprise",String(minutes)]}
         if shorten {args.append("--encurtar")}
         proc.arguments=args
@@ -415,7 +419,7 @@ struct Screen:View {
         VStack(spacing:14){
             HStack(spacing:10) {
                 Image(nsImage:NSApplication.shared.applicationIconImage).resizable().scaledToFit().frame(width:38,height:38).accessibilityHidden(true)
-                Text("Cortes Studio 0.9.3").font(.system(size:20,weight:.bold,design:.rounded)).tracking(-0.6)
+                Text("Cortes Studio 0.9.9").font(.system(size:20,weight:.bold,design:.rounded)).tracking(-0.6)
                 Rectangle().fill(hairlineColor).frame(width:1,height:20).padding(.horizontal,9)
                 Circle().fill(s.issue ? .yellow : s.active ? mint:muted).frame(width:7,height:7)
                 Text(s.status).font(.system(size:12,weight:.medium)).foregroundStyle(s.issue ? .yellow:muted).lineLimit(1).help(s.status)
@@ -439,7 +443,7 @@ struct Screen:View {
                         Button("\(s.sources.count) gravações selecionadas"){s.history.toggle()}.buttonStyle(.plain).font(.system(size:14,weight:.medium)).popover(isPresented:$s.history){originals}
                         Spacer()
                     } else {
-                        TextField("Cole o link da live do YouTube",text:$s.link).textFieldStyle(.plain).font(.system(size:14)).onSubmit{begin()}.disabled(s.active)
+                        TextField("Cole um link do YouTube ou Panda Video",text:$s.link).textFieldStyle(.plain).font(.system(size:14)).onSubmit{begin()}.disabled(s.active)
                     }
                     if !s.link.isEmpty && !s.active {Button{s.link="";s.extras=[]}label:{Image(systemName:"xmark.circle.fill").foregroundStyle(muted)}.buttonStyle(.plain)}
                 }.padding(.horizontal,14).frame(height:42).background(.black.opacity(0.28),in:RoundedRectangle(cornerRadius:10)).overlay(RoundedRectangle(cornerRadius:10).stroke(hairlineColor))
@@ -535,7 +539,12 @@ struct Screen:View {
     var settings:some View {
         VStack(alignment:.leading,spacing:15){
             Text("Opções de captura").font(.headline)
-            if !s.isLocal {
+            if s.isPanda {
+                Text("Reprise do Panda Video").font(.headline)
+                Stepper("Início em \(s.pandaInicio) min",value:$s.pandaInicio,in:0...1440)
+                Stepper(s.pandaDuracao == 0 ? "Até o fim" : "Duração de \(s.pandaDuracao) min",value:$s.pandaDuracao,in:0...1440)
+                Button("Gravação inteira"){s.pandaInicio=0;s.pandaDuracao=0}
+            } else if !s.isLocal {
                 Picker("YouTube",selection:$s.rewind){
                     Text("Agora").tag(false)
                     Text("Do início").tag(true)

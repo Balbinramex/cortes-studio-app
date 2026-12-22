@@ -102,6 +102,10 @@ def finalizar(raiz,dest,est,p,original=False):
         if p.get('audio'):args+=['-af','highpass=f=75,afftdn=nf=-26,loudnorm=I=-16:TP=-1.5:LRA=10','-ar','48000']
         executar(args+codificar()+['-t',str(d),'final.mp4'],tmp)
         (tmp/'final.mp4').replace(dest.with_suffix('.mp4'))
+    if not original:
+        dados={k:p[k] for k in ('audio','pulso','correcao','palavra','apoio','logo','tom','nome') if k in p}
+        dados.update(estilo=est.nome,tamanho=est.tamanho,altura=est.altura,cor=est.cor)
+        salvar(dest.with_suffix('.visual.json'),dados)
 
 def publicar_local(dest,label,offset,metodo,demo,custom,p):
     m=indexar(dest,label,offset,metodo,demo,custom,tom=p.get('tom',''))

@@ -89,6 +89,8 @@ class Mesa:
         self.parar.set()
         self.movel=None
         self.itens={}
+        self.iphone=None
+        self.geracao=None
         self.sync=''
         self.lista()
 
@@ -176,6 +178,53 @@ class Mesa:
 
     def agir(self,d):
         op=d['acao']
+        m=self
+        if op in ('iphone','desligar_iphone','status_iphone'):
+            from telefone import controlar
+            return controlar(m,op)
+        if op in ('linhas','corrigir','salvar_post'):
+            from corrigir import linhas,corrigir
+            if d.get('id') not in m.itens:raise ValueError('Selecione um corte da fila.')
+            base,item=m.itens[d['id']]
+            if op=='linhas':return linhas(base)
+            if op=='salvar_post':
+                if not isinstance(d.get('post'),str) or len(d['post'])>6000:raise ValueError('Escreva até 6.000 caracteres.')
+                m.lista()
+                item=m.itens[d['id']][1]
+                if d.get('antes')!=item['post']:raise ValueError('Este post mudou em outro aparelho. Copie o rascunho e reabra o corte.')
+                m.revisao(d['id'],item['etapa'],d['post'])
+                return 'Texto do post salvo.'
+            m.lista()
+            base,item=m.itens[d['id']]
+            novo=corrigir(m.raiz,base,item,d.get('alteracoes'))
+            m.lista()
+            return novo
+        if op=='estado':
+            p=self.geracao
+            if p is None:return 'Pronto'
+            if p.poll() is None:return 'Em processamento'
+            return 'Confira a fila.' if not p.returncode else 'Falha. Confira o registro no Mac.'
+        if op=='gerar':
+            from panda import identificar
+            from acesso_youtube import verificar_canal as youtube
+            from palavras import preparar
+            if self.geracao and self.geracao.poll() is None:raise ValueError('Aguarde a geração anterior.')
+            url=d['fonte']
+            if identificar(url):
+                ini,dur=int(d.get('inicio') or 0),int(d.get('duracao') or 0)
+                if not 0<=ini<=1440 or not 0<=dur<=1440:raise ValueError('Confira os minutos da reprise.')
+                opts=['--panda-inicio',str(ini),'--panda-minutos',str(dur)]
+            else:
+                url=youtube(url)
+                dur=int(d['minutos'])
+                if not 1<=dur<=180:raise ValueError('Use de 1 a 180 minutos.')
+                opts=['--reprise',str(dur)]
+            termos=d.get('palavras','')
+            if preparar(termos):opts.append('--palavras='+termos)
+            cmd=['/bin/bash',str(MOTOR/'Iniciar.command'),url,'--saida',str(self.raiz/'Meus Cortes'),*opts]
+            with (self.raiz/'reprise.log').open('w') as f:
+                self.geracao=sp.Popen(cmd,stdin=sp.DEVNULL,stdout=f,stderr=sp.STDOUT)
+            return 'Em processamento'
         if op=='preferencias':return self.gravar(d)
         if op=='modelo' and not self.extra:
             from locutor import instalar
@@ -357,6 +406,7 @@ def abrir(raiz,extra=None):
     webbrowser.open('http://'+srv.endereco+'/'+srv.chave+'/')
     m.fim.wait()
     m.parar.set()
+    if m.iphone:m.iphone.encerrar()
     if m.movel:m.movel.shutdown()
     if hasattr(m,'worker'):m.worker.join()
     srv.shutdown()

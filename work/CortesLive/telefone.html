@@ -1,0 +1,130 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cortes Studio"><meta name="theme-color" content="#101115">
+<link rel="apple-touch-icon" href="/icone.png"><link rel="icon" href="/icone.png"><title>Cortes Studio</title>
+<style>
+:root{color-scheme:dark;--gold:#ff9b69;--line:#303138}
+*{box-sizing:border-box}body{margin:auto;background:#101115;color:#f5f6f9;font:16px/1.4 -apple-system,system-ui;max-width:540px;padding:calc(16px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom))}
+header,.row,.clip{display:flex;gap:10px;align-items:center}header{font-size:21px;font-weight:720;letter-spacing:-.7px;margin-bottom:22px}header img{width:38px;border-radius:10px}
+header span{margin-left:auto;border:1px solid #594d35;padding:3px 9px;border-radius:6px;color:var(--gold);font:600 12px system-ui}
+h1{font-size:25px;letter-spacing:-.7px;margin:10px 0}h2{font-size:19px;line-height:1.2}
+button,input,textarea,select,a{font:inherit;color:inherit;border-radius:12px;border:1px solid var(--line);padding:12px;background:#23252b;min-width:0}
+button,a{font-weight:600;cursor:pointer;font-size:15px;text-decoration:none}
+.primary{background:linear-gradient(115deg,#ff8854,#ffaa74,#ffce9b);color:#16161a;border:0}
+button:disabled{opacity:.6}button:active{opacity:.7}input,textarea,select,.wide{display:block;width:100%;margin:6px 0 14px}input,textarea{background:#111216}
+input:focus,textarea:focus{outline:2px solid var(--gold)}
+label,p,small{font-size:14px;color:#bcc0ca}label{display:block;flex:1}label input,label textarea{font-size:16px;color:white}
+details,#entrada{background:#1a1b20;border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0}
+summary{font-weight:600;cursor:pointer;color:var(--gold)}summary+*{margin-top:16px}
+#pin{text-align:center;font:600 24px ui-monospace,monospace;letter-spacing:6px}
+.clip{width:100%;text-align:left;margin-top:10px;background:#1b1c22;padding:10px}
+.clip img{width:54px;height:82px;object-fit:cover;border-radius:7px}.clip span{overflow-wrap:anywhere}.clip small{display:block;font-weight:400;color:var(--gold);margin-top:6px}
+video{display:block;width:100%;height:42vh;object-fit:contain;border-radius:16px;background:#070709;margin:12px 0}
+#linhas{max-height:43vh;overflow:auto}.leg{display:grid;grid-template-columns:66px 1fr;align-items:center;gap:6px;margin:6px 0}
+.leg input{margin:0}.leg button{padding:10px 2px;font-size:13px;color:var(--gold)}
+#msg{color:#88e5c1;font-size:14px;position:sticky;top:env(safe-area-inset-top);display:block;background:#101115;z-index:2;padding:6px 0}
+[hidden]{display:none!important}
+</style>
+<header><img alt="" src="/icone.png">Cortes Studio <span>Local</span></header>
+<output id="msg" role="status"></output>
+<form id="entrada" hidden><h1>Conectar ao Mac</h1><p>Abra o Painel no Mac e selecione Lives e entrega, depois Conectar iPhone. Use o código exibido na tela.</p>
+<label>Código de acesso<input id="pin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code" required></label>
+<button class="primary wide">Conectar</button><small>Use a mesma rede Wi-Fi de confiança. Mantenha o Mac acordado com o app aberto.</small></form>
+<main hidden id="lista"><details><summary>+ Gerar cortes de uma reprise</summary>
+<form id="geracao"><label>Link do Panda Video ou YouTube<input type="url" id="url" required placeholder="https://" autocapitalize="none" spellcheck="false"></label>
+<label>Palavras-chave<input id="termos" maxlength="1000" placeholder="Opcional, separadas por vírgulas"></label>
+<div class="row"><label id="de" hidden>Início (min)<input id="inicio" type="number" value="0" min="0" max="1440"></label>
+<label>Duração (min)<input id="duracao" type="number" min="1" max="180" placeholder="20"></label></div>
+<p id="dica">YouTube começa no início da reprise. O Mac usa o perfil ativo.</p>
+<button class="primary wide">Gerar no Mac</button></form></details>
+<div class="row"><h1 style="flex:1">Meus cortes</h1><button id="atualizar">Atualizar</button></div>
+<p id="andamento"></p><div id="itens"></div></main>
+<section id="revisar" hidden><div class="row"><button id="voltar">‹ Meus cortes</button><a id="baixar" download="Corte.mp4">Baixar MP4</a></div>
+<h2 id="titulo"></h2><video id="player" playsinline controls preload="metadata"></video>
+<label>Texto do post<textarea id="post" maxlength="6000" rows="5"></textarea></label>
+<button id="salvar" class="wide">Salvar texto do post</button>
+<details id="correcao"><summary>Editar legendas do vídeo</summary>
+<p>Toque no tempo para conferir a fala. O original fica salvo.</p>
+<div id="linhas"></div><button class="primary wide" id="render">Criar versão corrigida</button></details></section>
+<script>
+const $=id=>document.getElementById(id), msg=t=>$('msg').textContent=t
+let corte,antes,ocupado=false,versao=0
+function mostrar(id){for(let x of ['entrada','lista','revisar'])$(x).hidden=x!==id;scrollTo(0,0)}
+async function api(op,campos={}){
+ let r=await fetch('/acao',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,...campos})})
+ if(r.status===401){mostrar('entrada');throw Error('Digite o código do Mac.')}
+ if(r.status===403)throw Error('Confira o código ou gere outro no Mac.')
+ if(!r.ok)throw Error('Reative o acesso no Mac.')
+ let d=await r.json();if(d.erro)throw Error(d.erro);return d.valor
+}
+async function tentar(fn){
+ if(ocupado)return
+ ocupado=true;msg('Aguarde…')
+ try{await fn()}catch(e){msg(e instanceof TypeError?'Confira a conexão com o Mac.':e.message)}
+ finally{ocupado=false}
+}
+async function lista(abrir){
+ const r=await api('listar')
+ $('andamento').textContent=r.estado
+ $('itens').replaceChildren()
+ for(let item of r.itens){
+  const b=document.createElement('button'),img=document.createElement('img'),t=document.createElement('span'),s=document.createElement('small')
+  b.className='clip';img.src='/capa/'+encodeURIComponent(item.id);img.alt='';img.loading='lazy'
+  t.textContent=item.titulo;s.textContent=item.tempo+' s · '+['Em revisão','Aprovado','Arquivo'][item.etapa]
+  t.append(s);b.append(img,t);b.onclick=()=>tentar(()=>editar(item));$('itens').append(b)
+ }
+ if(!r.itens.length)$('itens').textContent='Sua fila está vazia.'
+ let alvo=r.itens.find(x=>x.id===abrir)
+ if(alvo)return editar(alvo)
+ mostrar('lista');msg('')
+}
+async function editar(x){
+ const id=x.id,r=await api('abrir',{id})
+ corte=x;versao++;$('titulo').textContent=x.titulo;$('post').value=antes=r.post
+ $('player').src=$('baixar').href='/video/'+encodeURIComponent(id)
+ $('linhas').replaceChildren();$('correcao').open=false;$('correcao').hidden=!x.limpa
+ mostrar('revisar');msg('')
+}
+$('correcao').ontoggle=async()=>{
+ if(!$('correcao').open||$('linhas').children.length)return
+ const v=versao
+ try{
+ const linhas=await api('linhas',{id:corte.id})
+ if(v!==versao)return
+ linhas.forEach(([a,b,t],i)=>{
+  let row=document.createElement('div'),btn=document.createElement('button'),el=document.createElement('input')
+  row.className='leg';btn.textContent=a.toFixed(1)+' s';btn.onclick=()=>{$('player').currentTime=a;$('player').play()}
+  el.value=el.defaultValue=t;el.maxLength=72;el.setAttribute('aria-label','Trecho '+(i+1))
+  row.append(btn,el);$('linhas').append(row)
+ })
+ }catch(e){msg(e.message)}
+}
+function mudancas(){let a={};document.querySelectorAll('#linhas input').forEach((el,i)=>{if(el.value!==el.defaultValue)a[i]=el.value});return a}
+$('render').onclick=()=>tentar(async()=>{
+ if(antes!==$('post').value)throw Error('Salve o texto do post antes de criar a versão.')
+ msg('Gerando nova versão. Mantenha esta tela aberta.')
+ let id=await api('corrigir',{id:corte.id,alteracoes:mudancas()})
+ await lista(id);msg('Nova versão salva na fila.')
+})
+$('salvar').onclick=()=>tentar(async()=>{
+ let post=$('post').value
+ msg(await api('salvar_post',{id:corte.id,post,antes}));antes=post
+})
+$('voltar').onclick=()=>{
+ if(ocupado||((antes!==$('post').value||Object.keys(mudancas()).length)&&!confirm('Sair sem salvar as alterações?')))return
+ $('player').pause();tentar(()=>lista())
+}
+$('entrada').onsubmit=e=>{e.preventDefault();tentar(async()=>{await api('entrar',{pin:$('pin').value});$('pin').value='';await lista()})}
+$('atualizar').onclick=()=>tentar(()=>lista())
+$('url').oninput=()=>{
+ let panda=$('url').value.includes('pandavideo.com.br')
+ $('de').hidden=!panda;$('duracao').max=panda?1440:180;$('duracao').placeholder=panda?'Até o fim':'20'
+ $('dica').textContent=panda?'Deixe a duração vazia para ir até o fim. O Mac usa o perfil ativo.':'YouTube começa no início da reprise. O Mac usa o perfil ativo.'
+}
+$('geracao').onsubmit=e=>{e.preventDefault();tentar(async()=>{
+ await api('gerar',{fonte:$('url').value,duracao:$('duracao').value,inicio:$('inicio').value,palavras:$('termos').value})
+ await lista();document.querySelector('details').open=false;msg('Enviado ao Mac.')
+})}
+tentar(()=>lista())
+</script></html>

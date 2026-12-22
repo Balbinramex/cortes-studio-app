@@ -37,6 +37,10 @@ section{margin-top:10px}#review{overflow-wrap:anywhere}details{border-top:1px so
 <div class="row"><button id="usarPost">Usar no post</button><button id="copiarPost">Copiar sugestão</button><button id="fecharPost">Fechar</button></div></section>
 <label>Texto para publicação<textarea rows="5" id="post"></textarea></label>
 <div class="row"><button class="primary" data-stage="1">Aprovar</button><button data-stage="0">Salvar na fila</button><button data-stage="2">Arquivar</button><button id="copiar">Copiar texto</button></div>
+<details id="ajustarLegenda"><summary>Editar legendas do vídeo</summary>
+<p>Toque no tempo para ouvir. Uma cópia é criada na fila, mantendo o áudio e o vídeo originais. Salve primeiro as mudanças no post.</p>
+<div id="linhasLegenda" style="max-height:40vh;overflow:auto"></div>
+<button class="primary" id="corrigir">Criar versão corrigida</button></details>
 <details><summary>Editar pela transcrição</summary><p>Marque as palavras a remover. Revise as sugestões antes de criar outra versão.</p>
 <div class="row"><button id="sugerir">Marcar vícios de fala</button><button id="reset">Desfazer seleção</button></div>
 <div id="words"></div><button class="primary" id="editar">Criar versão</button></details>
@@ -48,7 +52,10 @@ section{margin-top:10px}#review{overflow-wrap:anywhere}details{border-top:1px so
 <h2>Perfis deste computador</h2><div class="row"><select id="perfis"></select><button id="ativar">Usar nas próximas gerações</button><button id="excluir">Excluir</button></div>
 <p>Escolha “Sem perfil” e ative para voltar aos controles da janela principal. Use caminhos completos de arquivos locais.</p>
 <form id="form"><div class="pair"><div id="estilo"></div><div id="filtros"></div></div><button class="primary">Salvar e ativar</button></form></section>
-<section id="fluxo" class="pair" hidden><div class="box"><h2>Monitorar YouTube</h2>
+<section id="fluxo" class="pair" hidden><div class="box"><details><summary>Conectar iPhone pelo Mac</summary>
+<p>Na mesma rede Wi-Fi de confiança, abra o endereço no Safari e insira o código em até 5 minutos. HTTP local sem criptografia. Acesso à fila e edição por até 8 horas. Mantenha o painel aberto.</p>
+<button id="par">Conectar iPhone</button><button id="fimpar">Desligar</button><output id="cod"></output></details>
+<h2>Monitorar YouTube</h2>
 <p>Um canal ou link por linha. Captura uma transmissão por vez com o painel aberto. Use só conteúdo autorizado.</p>
 <textarea id="canais" placeholder="https://www.youtube.com/@canal"></textarea>
 <label>Palavras-chave da live (opcional)<input id="termosLive" placeholder="liderança, ponto de virada"></label>
@@ -99,6 +106,7 @@ function listar(){
 }
 function selecionar(m){
  if(atual===m.id)return
+ $('ajustarLegenda').open=false;$('ajustarLegenda').hidden=!m.limpa;$('linhasLegenda').replaceChildren()
  atual=m.id;$('previaPost').hidden=true;$('review').hidden=false;$('player').src='video/'+encodeURIComponent(m.id)
  txt('titulo',m.titulo);txt('fala',m.fala);$('post').value=m.post
  txt('detalhe',[m.origem,Math.round(m.inicio)+' s',m.marcas.join(' · '),m.metodo,m.perfil,m.voz].filter(Boolean).join(' • '))
@@ -202,6 +210,34 @@ async function ciclo(){
  if(!encerrado)setTimeout(ciclo,5000)
 }
 ciclo()
+$('par').onclick=async()=>{
+ const r=await chamar({acao:'iphone'})
+ txt('cod',r.url+' ou '+r.direto+' · Código '+r.pin)
+}
+$('fimpar').onclick=async()=>{await chamar({acao:'desligar_iphone'});txt('cod','Acesso desligado')}
+$('ajustarLegenda').ontoggle=async()=>{
+ if(!$('ajustarLegenda').open||$('linhasLegenda').children.length)return
+ const id=atual,linhas=await chamar({acao:'linhas',id})
+ if(atual!==id)return
+ linhas.forEach(([a,b,t],i)=>{
+  const row=document.createElement('div'),btn=document.createElement('button'),campo=document.createElement('input')
+  row.className='row';btn.textContent=a.toFixed(1)+' s';btn.onclick=()=>{$('player').currentTime=a;$('player').play()}
+  campo.value=campo.defaultValue=t;campo.maxLength=72;campo.style.flex='1';campo.setAttribute('aria-label','Trecho '+(i+1))
+  row.append(btn,campo);$('linhasLegenda').append(row)
+ })
+}
+$('corrigir').onclick=async()=>{
+ const id=atual,alteracoes={}
+ if(val('post')!==cortes.find(x=>x.id===id)?.post)return txt('status','Salve o texto do post antes de criar a versão.')
+ $('linhasLegenda').querySelectorAll('input').forEach((el,i)=>{if(el.value!==el.defaultValue)alteracoes[i]=el.value})
+ $('corrigir').disabled=true
+ try{
+  const novo=await chamar({acao:'corrigir',id,alteracoes})
+  $('unicos').checked=false;await atualizar()
+  if(atual===id)selecionar(cortes.find(x=>x.id===novo))
+  txt('status','Nova versão salva. O original foi preservado.')
+ }finally{$('corrigir').disabled=false}
+}
 </script>
 <!--extensao-->
 </html>

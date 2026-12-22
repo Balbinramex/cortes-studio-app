@@ -18,7 +18,7 @@ motor="$HOME/.local/share/cortes-studio/engine"
 dados="$HOME/Documents/Cortes Studio"
 mkdir -p "$motor/assets/models" "$dados/work/CortesLive"
 [[ -x "$motor/.venv/bin/python" ]] || python3.12 -m venv "$motor/.venv"
-"$motor/.venv/bin/python" -m pip install numpy opencv-python Pillow onnxruntime
+"$motor/.venv/bin/python" -m pip install requests numpy opencv-python Pillow onnxruntime
 "$motor/.venv/bin/python" -m pip install kaldi-native-fbank psutil pycapcut==0.0.4 || echo "Confira os recursos opcionais em Diagnóstico."
 baixar_modelo(){
   [[ -s "$2" ]] && return 0

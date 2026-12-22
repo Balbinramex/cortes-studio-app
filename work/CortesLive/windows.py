@@ -34,7 +34,7 @@ def detector(raiz):
     return destino
 
 
-def argumentos(fonte, estilo, fotos, grupo, zoom, agora, minutos, encurtar, raiz, palavras=''):
+def argumentos(fonte, estilo, fotos, grupo, zoom, agora, minutos, encurtar, raiz, palavras='', inicio_panda=0):
     fonte = fonte.strip().strip('"')
     if not fonte:
         raise ValueError('Escolha um vídeo ou cole o link da gravação.')
@@ -45,7 +45,12 @@ def argumentos(fonte, estilo, fotos, grupo, zoom, agora, minutos, encurtar, raiz
         url = urlsplit(fonte)
         if not url.hostname or url.username is not None or url.password is not None:
             raise ValueError('Use uma URL pública sem credenciais.')
-        if not agora and not url.path.lower().endswith('.m3u8'):
+        from panda import identificar
+        if identificar(fonte):
+            if not 0<=int(inicio_panda)<=1440 or not 0<=int(minutos)<=1440:
+                raise ValueError('Use de 0 a 1440 minutos no Panda Video.')
+            cmd+=['--panda-inicio',str(int(inicio_panda)),'--panda-minutos',str(int(minutos))]
+        elif not agora and not url.path.lower().endswith('.m3u8'):
             if url.hostname not in ('youtu.be','youtube.com','www.youtube.com','m.youtube.com'):
                 raise ValueError('Para importar uma gravação, use um link do YouTube ou um arquivo.')
             if not 1 <= int(minutos) <= 180:
@@ -104,7 +109,7 @@ def iniciar(raiz=RAIZ, teste=False):
 
     raiz.mkdir(parents=True, exist_ok=True)
     tela = tk.Tk()
-    tela.title('Cortes Studio 0.9.3')
+    tela.title('Cortes Studio 0.9.9')
     from base64 import b64decode
     from io import BytesIO
     # O atualizador das versões anteriores trata todos os arquivos como texto.
@@ -143,7 +148,7 @@ def iniciar(raiz=RAIZ, teste=False):
         return b
     def ajuda():
         messagebox.showinfo('Seu primeiro corte',
-            '1. Abra um vídeo com uma fala completa ou cole um link do YouTube. Para testar uma gravação, use 2 minutos.\n\n'
+            '1. Abra um vídeo com uma fala completa ou cole um link do YouTube ou Panda Video. No Panda, use 0 minutos para ir até o fim. Para testar uma gravação, use 2 minutos.\n\n'
             '2. Deixe Pessoa sem foto para seguir o rosto em cena. Para priorizar alguém, use fotos com um único rosto.\n\n'
             '3. Em Studio, clique em Destaque para trocar a cor. Se quiser, importe sua fonte TTF ou OTF.\n\n'
             '4. Para buscar falas específicas, preencha Palavras-chave (exemplo: liderança, ponto de virada). Deixe vazio para a seleção automática.\n\n'
@@ -274,6 +279,8 @@ def iniciar(raiz=RAIZ, teste=False):
     botao(f,'Vídeos',arquivo)
     ttk.Label(f,text='Arquivo ou link').pack(side='left',padx=5)
     ttk.Entry(f,textvariable=fonte).pack(side='left',fill='x',expand=True)
+    inicio_panda=tk.StringVar(value='0')
+    campo(f,'Início Panda (min)',inicio_panda)
     campo(f,'Minutos',minutos)
     opcao(f,'Ao vivo agora',agora)
     f=linha()
@@ -426,7 +433,7 @@ def iniciar(raiz=RAIZ, teste=False):
         if ocupado:return
         try:
             escolha=Estilo(preset.get().lower(),int(tamanho.get()),int(altura.get()),tipografia,cor)
-            cmd=argumentos(fonte.get(),escolha,fotos,grupo.get(),zoom.get(),agora.get(),minutos.get(),encurtar.get(),raiz,palavras.get())
+            cmd=argumentos(fonte.get(),escolha,fotos,grupo.get(),zoom.get(),agora.get(),minutos.get(),encurtar.get(),raiz,palavras.get(),inicio_panda.get() or 0)
             if not all(shutil.which(k) for k in ('ffmpeg','ffprobe')):
                 raise ValueError('Instale FFmpeg e ffprobe pelo guia e reabra o aplicativo.')
         except (OSError,ValueError) as e:return messagebox.showerror('Confira os ajustes',str(e))

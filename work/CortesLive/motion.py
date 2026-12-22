@@ -101,7 +101,8 @@ def render(folder,source,start,duration,words,dest,center=.5,shorten=False,follo
     if Path(source).is_absolute():
         seek=['-ss',str(start),'-t',str(duration+.2)]
         start=0
-    sp.run([FF,'-v','error','-nostdin','-y',*seek,'-i',source,
+    limites=['-filter_threads','2','-threads:v','2'] if os.getenv('CORTES_ECO') else []
+    sp.run([FF,'-v','error','-nostdin','-y',*limites,*seek,'-i',source,
             '-map','0:v:0','-map','0:a:0','-vf',f'trim=start={start}:duration={duration},setpts=PTS-STARTPTS,{vf}{video_jump}',
             '-af',f'atrim=start={start}:duration={duration},asetpts=PTS-STARTPTS,afade=in:d=0.04,afade=out:st={max(0,duration-.09)}:d=0.08{audio_jump}',
             '-c:v','libx264','-threads','2' if os.getenv('CORTES_ECO') else '3','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart','processando.mp4'],cwd=folder,check=True)

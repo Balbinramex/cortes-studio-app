@@ -180,9 +180,9 @@ def processar(paths,ref,args,out,log,check,listen,choose,merge):
                             render(tmp,str(path),start,end-start,cue,dest,result.get('centro',args.centro),
                                    args.encurtar,follow=ref is None,estilo=args.visual,positions=positions,
                                    vertical=vertical,zoom=args.zoom,perfil=perfil)
-                            name=(args.pessoa+' • conferir voz • ' if ref else '')+(args.rotulo if args.reprise and args.rotulo else path.stem)
+                            name=(args.pessoa+' • conferir voz • ' if ref else '')+(args.rotulo if (args.reprise or hasattr(args,"deslocamento")) and args.rotulo else path.stem)
                             from montagem import publicar_local
-                            publicar_local(dest,name,start,method+(' • semelhança visual' if ref else ''),args.demonstracao,pick[3:],perfil)
+                            publicar_local(dest,name,start+getattr(args,"deslocamento",0),method+(' • semelhança visual' if ref else ''),args.demonstracao,pick[3:],perfil)
                             total+=1
                             registrar(path,'Para revisar '+dest.name,inicio=start,fim=end,avaliacao=result)
                             prev=end

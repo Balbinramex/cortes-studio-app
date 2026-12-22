@@ -18,7 +18,7 @@ PASTA = Path(__file__).resolve().parent
 PROJETO = PASTA.parents[1]
 ARQUIVOS = ['README.md', 'Cortes-Studio.cmd', 'iniciar_windows.py', 'requirements-windows.txt',
             '.gitignore', '.gitattributes', '.github/workflows/windows.yml', '.github/workflows/distribuir.yml',
-            'Instalar.command', 'Cortes.iss', 'Preparar.cmd', 'work/CortesLive/painel.html',
+            'Instalar.command', 'Cortes.iss', 'Preparar.cmd', 'work/CortesLive/painel.html','work/CortesLive/telefone.html',
             'work/CortesLive/Cortes-Studio.svg', 'work/CortesLive/Cortes-Studio.ico.b64']
 PADROES = ['work/CortesLive/*.py', 'work/CortesLive/*.command', 'work/CortesLive/editor.txt',
            'work/app/*.swift', 'work/app/*.sh', 'work/app/tests/*.swift']

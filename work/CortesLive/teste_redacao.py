@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from editorial import sugerir, nota, indexar
 from painel import Mesa
-from redacao import sugestoes
+from redacao import sugestoes, eco, local
 
 
 class Legendas(unittest.TestCase):
@@ -18,48 +18,55 @@ class Legendas(unittest.TestCase):
         anterior = scores.copy()
         titulo,post = sugerir(w,scores)
         self.assertEqual(scores,anterior)
-        self.assertEqual(post.split('\n\n')[:2],[titulo,self.fala.split('? ')[1]])
+        self.assertFalse(eco(post,self.fala))
+        self.assertIn('fim de semana',post)
+        self.assertNotIn(titulo,post)
         self.assertEqual(len(post.split('\n\n')),3)
         self.assertNotIn('/100',post)
         self.assertNotIn('#',post)
 
-    def test_abertura_e_fechamento(self):
-        f = 'Boa noite! Como você monta uma rotina? Comece com dez minutos. A próxima dica é'
-        v = sugestoes(f,'Boa noite!',[30,10,20,20])
-        self.assertTrue(v['reels'].startswith('Como você monta uma rotina?'))
-        self.assertNotIn('Boa noite',v['reels'])
-        self.assertNotIn('próxima dica',v['reels'])
-        self.assertIn('dez minutos',v['shorts'])
-        self.assertLess(len(v['shorts']),len(v['reels']))
-
-    def test_contraste_e_negacao(self):
-        f = 'Eu vendia mais. Mas eu não lucrava mais.'
-        post = sugestoes(f,'Eu vendia mais.',[25,25,20,15])['reels']
-        self.assertTrue(post.startswith('Eu vendia mais.'))
-        self.assertIn('não lucrava',post)
-
-    def test_frase_sem_pontuacao(self):
-        f='Boa tarde! Quando eu comecei a ensinar tudo parecia difícil Você conhece esse sentimento No dia em que'
-        r=sugestoes(f,'Boa tarde!',[13,10,25,19])
-        self.assertIn('difícil.',r['reels'])
-        self.assertNotIn('No dia em que',r['reels'])
-        self.assertNotIn('Boa tarde',r['reels'])
+    def test_contexto_e_formatos(self):
+        for fala,pista in [
+            ('Boa noite! Como você monta uma rotina? Comece com dez minutos. A próxima dica é','horário'),
+            ('Eu vendia mais. Mas eu não lucrava mais.','frete'),
+            ('No fim da reunião eu perguntei o que você faria diferente. A resposta veio no dia seguinte.','silêncio')
+        ]:
+            with self.subTest(pista=pista):
+                r=sugestoes(fala)
+                self.assertIn(pista,r['reels'])
+                self.assertNotIn('equipe',r['reels'])
+                self.assertFalse(eco(r['reels']+'\n'+r['shorts'],fala))
+                self.assertLess(len(r['shorts']),len(r['reels']))
 
     def test_tom(self):
         outros = {sugestoes(self.fala,tom=t)['reels'] for t in ('Direto','Conversacional','Didático')}
         self.assertEqual(len(outros),3)
 
-    def test_fala_curta(self):
-        self.assertEqual(sugestoes('Duas horas.')['reels'],'Duas horas.')
-        with self.assertRaises(ValueError):
-            sugestoes(' ')
-        texto = 'Não havia oferta disponível ' * 30
-        self.assertLessEqual(len(sugestoes(texto)['shorts'].splitlines()[0]),92)
+    @patch('redacao.local',return_value=None)
+    def test_sem_contexto(self,_):
+        for fala in [' ','Duas horas.', 'Eu vi aquele negócio na outra rua na terça passada.']:
+            with self.assertRaises(ValueError):sugestoes(fala)
+            self.assertEqual(sugestoes(fala,automatico=True)['reels'],'')
+        self.assertEqual(sugerir([])[1],'')
 
-    def test_pergunta_narrada(self):
-        r = sugestoes('No fim da reunião eu perguntei, o que você faria diferente? A resposta veio no dia seguinte.',
-                      'A pergunta que encerrou a reunião')
-        self.assertIn('O que você faria diferente?',r['reels'])
+    def test_eco(self):
+        self.assertTrue(eco('ENTÃO, você viu?', 'Então você viu.'))
+        self.assertTrue(eco('Ontem o cliente pediu que a entrega fosse adiada.', 'O cliente pediu que a entrega fosse adiada.'))
+        self.assertFalse(eco('Com quem você conversa sobre preço?',self.fala))
+
+    @patch('pathlib.Path.is_file',return_value=True)
+    @patch('redacao.subprocess.run')
+    def test_assistente_local(self,rodar,_):
+        import subprocess
+        fala='A chuva veio mais cedo e a ponte alagou.'
+        campos=['Quem conhece seu caminho de volta?', 'Imagine que você precise mudar a rota sem sinal de celular.', 'Quem pode buscar você?', 'Uma volta mais segura', 'Combine um ponto de encontro com alguém.']
+        rodar.return_value.stdout=json.dumps(campos)
+        self.assertEqual(local(fala,'',''),campos)
+        for invalido in [fala,'A chuva durou 48 horas.', 'https://site.org', 'Gancho da legenda']:
+            rodar.return_value.stdout=json.dumps([invalido]+campos[1:])
+            self.assertIsNone(local(fala,'',''))
+        rodar.side_effect=subprocess.TimeoutExpired('x',22)
+        self.assertIsNone(local(fala,'',''))
 
     def test_previa_preserva_aprovados(self):
         with tempfile.TemporaryDirectory() as tmp:

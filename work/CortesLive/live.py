@@ -35,18 +35,20 @@ def listen(folder,parts,start,model,file=None,limit=None):
                 '-vn','-ac','1','-ar','16000','voz.wav'],cwd=folder,check=True)
     else:
         base=parts[0][1]
-        sp.run([FF,'-nostdin','-loglevel','error','-y','-i',join(parts),'-ss',str(start-base),
+        limites=['-filter_threads','1','-threads:a','1'] if os.getenv('CORTES_ECO') else []
+        sp.run([FF,'-nostdin','-loglevel','error','-y',*limites,'-i',join(parts),'-ss',str(start-base),
             '-vn','-ac','1','-ar','16000','voz.wav'],cwd=folder,check=True)
     if usar_cpu():
         return transcrever_cpu(folder/'voz.wav',start)
-    cmd=['whisper-cli','-t','5','-bs','1','-bo','1','-l','pt','-ml','1','-sow','-ojf','-m',str(model),'-of','asr','-f','voz.wav']
+    leve=Path(model).name=='base-q5_1.bin'
+    cmd=['whisper-cli','-t','3' if leve else '5','-bs','1','-bo','1','-l','pt','-ml','1','-sow','-ojf','-m',str(model),'-of','asr','-f','voz.wav']
     with (folder/'asr.log').open('w') as log:
-        if not os.environ.get('CORTES_CPU'):
+        if not leve and not os.environ.get('CORTES_CPU'):
             result=sp.run(cmd,cwd=folder,stdout=log,stderr=log)
             if result.returncode!=0:
                 print('Aceleração indisponível. Transcrevendo pela CPU.',flush=True)
                 os.environ['CORTES_CPU']='1'
-        if os.environ.get('CORTES_CPU'):
+        if leve or os.environ.get('CORTES_CPU'):
             sp.run(cmd+['-ng'],cwd=folder,stdout=log,stderr=log,check=True)
     out=[]
     for row in json.loads((folder/'asr.json').read_text())['transcription']:
@@ -160,6 +162,8 @@ def main():
     p.add_argument('--mais',action='append',type=Path,default=[])
     p.add_argument('--somente-triagem',action='store_true')
     p.add_argument('--reprise',type=int,help='Minutos a partir do início da transmissão (1 a 180)')
+    p.add_argument('--panda-inicio',type=int,default=0)
+    p.add_argument('--panda-minutos',type=int,default=0)
     args=p.parse_args()
     from curadoria import preparar
     import palavras
@@ -264,6 +268,19 @@ def main():
                           'bloco%06d.ts'],cwd=d,stdout=sp.PIPE,text=True,stderr=sp.DEVNULL if source.startswith(("https://","http://")) else None)
             current[0]=cap
             if stopping.is_set(): stop()
+            # O FFmpeg recebe a live mesmo enquanto o Whisper processa. Interrompa
+            # a entrada antes de esgotar o disco, independentemente da velocidade do ASR.
+            sem_espaco=threading.Event()
+            concluido=threading.Event()
+            def vigiar_disco():
+                while not concluido.wait(5):
+                    if cap.poll() is not None:return
+                    if shutil.disk_usage(d).free<3_000_000_000:
+                        sem_espaco.set()
+                        cap.terminate()
+                        return
+            vigia=threading.Thread(target=vigiar_disco,daemon=True)
+            vigia.start()
             parts=[]; words=[]; seen=0; used=-1
             def analyze(final=False):
                 nonlocal words,seen,used,total
@@ -309,17 +326,22 @@ def main():
                 for name,a,b in csv.reader(cap.stdout):
                     parts.append((name,float(a),float(b)))
                     log('Bloco fechado',name,round(float(b),2))
-                    if len(list(folder.glob("bloco*.ts")))>30: raise RuntimeError("Processamento atrasado. Use um modelo menor.")
+                    pendentes=sum(1 for arq in folder.glob("bloco*.ts") if arq.name>name)
+                    if pendentes>2:log('Transcrição em fila',pendentes,'blocos')
                     if shutil.disk_usage(d).free<2_000_000_000: raise RuntimeError('Menos de 2 GB livres')
-                    if float(b)-seen>=(11 if args.gatilhos else 23): analyze()
+                    intervalo=23 if pendentes or not args.gatilhos or args.modelo.name=='base-q5_1.bin' else 11
+                    if float(b)-seen>=intervalo: analyze()
                     if stopping.is_set() and not args.gatilhos: break
                 ok=cap.wait()==0 and bool(parts)
+                if sem_espaco.is_set(): raise SystemExit("Espaço insuficiente para continuar a captura.")
                 current[0]=None
                 if stopping.is_set() and not args.gatilhos: raise KeyboardInterrupt
                 analyze(True)
                 if stopping.is_set(): raise KeyboardInterrupt
                 return ok
             finally:
+                concluido.set()
+                vigia.join()
                 if cap.poll() is None:
                     cap.terminate()
                     try: cap.wait(timeout=4)
@@ -329,7 +351,19 @@ def main():
             if stopping.wait(seconds): raise KeyboardInterrupt
         def check():
             if stopping.is_set():raise KeyboardInterrupt
-        if args.reprise:
+        from panda import identificar
+        if source.startswith('https://') and identificar(source):
+            os.environ['CORTES_ECO']='1'
+            from panda import baixar
+            from arquivo import processar
+            out.mkdir(parents=True,exist_ok=True)
+            with tempfile.TemporaryDirectory(dir=out) as tmp:
+                try:
+                    arquivo,args.deslocamento=baixar(source,Path(tmp),args.panda_inicio,args.panda_minutos,log,check)
+                except ValueError as exc:raise SystemExit(str(exc))
+                args.rotulo='Panda Video • '+identificar(source)[1][:8]
+                processar([arquivo],ref,args,out,log,check,listen,choose,merge)
+        elif args.reprise:
             from reprise import baixar
             from arquivo import processar
             out.mkdir(parents=True,exist_ok=True)

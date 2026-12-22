@@ -90,18 +90,26 @@ def melhores(w,p,permitido):
             if len(escolhidos)>=p.get('quantidade',10):break
     return sorted(escolhidos)
 
+from functools import lru_cache
+
+@lru_cache(maxsize=512)
+def _metadados(arquivo,mtime,tamanho,inode):
+    return ler(arquivo)
+
 def filas(raiz):
     vistos=[]
     for arq in sorted((raiz/'Meus Cortes').glob('*/corte-*.meta.json'),reverse=True):
         base=arq.parent/arq.name.removesuffix('.meta.json')
         if not base.with_suffix('.mp4').is_file() or not re.fullmatch(r'corte-\d+',base.name):continue
-        m=ler(arq)
+        try:st=arq.stat()
+        except FileNotFoundError:continue
+        m=_metadados(arq,st.st_mtime_ns,st.st_size,st.st_ino)
         if not m:continue
         fala=' '.join(x['text'] for x in m['cues'])
         id_=base.parent.name+'-'+base.name
         rev=ler(base.with_suffix('.review.json'),{})
         post=raiz/'Aprovados'/id_/'Texto.txt'
-        yield base,dict(id=id_,titulo=m['title'],fala=fala,nota=min(100,max(0,sum(m['scores']))),partes=m['scores'],tempo=round(m['duration'],1),
+        yield base,dict(id=id_,titulo=m['title'],fala=fala,nota=min(100,max(0,sum(m['scores']))),partes=list(m['scores']),tempo=round(m['duration'],1),
             origem=m['source'],metodo=m.get('method',''),inicio=m.get('offset',0),marcas=marcas(fala),repetido=repetido(fala,vistos),
             etapa=rev.get('stage',int(post.is_file())),post=rev.get('copy',post.read_text(encoding='utf8') if post.is_file() else m['copy']),
             limpa=base.with_suffix('.base.mp4').is_file(),perfil=m.get('perfil',''),voz=m.get('voz',''))
