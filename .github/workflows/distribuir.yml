@@ -47,7 +47,7 @@ jobs:
           path: dist/*.exe
           if-no-files-found: error
   mac:
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -73,7 +73,7 @@ jobs:
           path: Cortes-Studio-Mac.dmg
           if-no-files-found: error
   release:
-    needs: [windows, mac]
+    needs: windows
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -81,7 +81,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          merge-multiple: true
+          name: Windows
       - name: Publicar uma vez por versão
         env:
           GH_TOKEN: ${{ github.token }}
@@ -89,5 +89,24 @@ jobs:
         run: |
           set -eu
           if gh release view v0.9.0 >/dev/null 2>&1; then exit 0; fi
-          sha256sum *.exe *.dmg > SHA256SUMS.txt
-          gh release create v0.9.0 --target "$GITHUB_SHA" --title "Cortes Studio 0.9.0" --notes "Painel de edição, perfis locais, monitoramento e exportação. Leia o README antes da primeira instalação. Instaladores sem certificado comercial." *.exe *.dmg SHA256SUMS.txt
+          sha256sum *.exe > Windows.sha256
+          gh release create v0.9.0 --target "$GITHUB_SHA" --title "Cortes Studio 0.9.0" --notes "Painel de edição, perfis locais, monitoramento e exportação. Leia o README antes da primeira instalação. Instaladores sem certificado comercial." *.exe Windows.sha256
+  publicar-mac:
+    needs: [mac, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Mac
+      - name: Anexar DMG do mesmo commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          tag=$(gh api "repos/$GH_REPO/git/ref/tags/v0.9.0" --jq .object.sha)
+          if [ "$tag" != "$GITHUB_SHA" ]; then exit 0; fi
+          sha256sum *.dmg > Mac.sha256
+          gh release upload v0.9.0 *.dmg Mac.sha256

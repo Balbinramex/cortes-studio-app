@@ -1,11 +1,11 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import patch
+import shutil
 import http.client,json,threading,subprocess
 import numpy as np
 from curadoria import repetido,marcas,passa,melhores,perfil_ativo,salvar
-from montagem import remover,vicios,apoio
+from montagem import remover,vicios,apoio,transformar,finalizar,projeto,FF,Estilo
 from painel import Mesa,servidor_web,verificar_canal,espelhar
 from locutor import angulos
 
@@ -49,6 +49,27 @@ class Painel(unittest.TestCase):
         banco.mkdir()
         (banco/'chuva.jpg').touch()
         self.assertEqual(apoio(self.r,[[2,3,'chuva']])[1],2)
+
+    @unittest.skipUnless(shutil.which(FF) and shutil.which("ffprobe"), "Requer FFmpeg")
+    def test_revisao_sincronizada(self):
+        src=self.r/'fonte'
+        dst=self.r/'resultado'
+        subprocess.run([FF,'-v','error','-f','lavfi','-i','color=s=270x480:r=30:d=3',
+                        '-f','lavfi','-i','sine=sample_rate=44100:duration=3',
+                        '-c:v','libx264','-c:a','aac',str(src.with_suffix('.base.mp4'))],check=True)
+        salvar(src.with_suffix('.json'),[[0,.29,'Uma'],[.29,1.18,'ah'],[1.18,2.9,'frase.']])
+        transformar(src,dst,[1])
+        finalizar(self.r,dst,Estilo(),{'audio':True,'palavra':True})
+        saida=subprocess.check_output(['ffprobe','-v','error','-show_entries','stream=duration',
+            '-of','csv=p=0',str(dst.with_suffix('.mp4'))],text=True)
+        video,audio=map(float,saida.splitlines())
+        self.assertAlmostEqual(video,2.1,delta=.034)
+        self.assertLess(abs(video-audio),.034)
+        dst.with_suffix('.srt').write_text('1\n00:00:00,000 --> 00:00:01,000\nUma frase.\n',encoding='utf8')
+        mensagem=projeto(self.r,dst)
+        self.assertTrue(list(self.r.rglob('Legendas.srt')))
+        self.assertTrue(list(self.r.rglob('Video.mp4')))
+        print(mensagem)
 
     def test_mic(self):
         a=np.tile([1000,-1000],8)

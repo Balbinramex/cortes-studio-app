@@ -96,7 +96,7 @@ def render(folder,source,start,duration,words,dest,center=.5,shorten=False,follo
     jumps=[(x[1]+.42,y[0]-.44) for x,y in zip(words,words[1:]) if shorten and y[0]-x[1]>2.6]
     keep='*'.join(f'not(between(t,{a:.3f},{b:.3f}))' for a,b in jumps)
     video_jump=f",select='{keep}',setpts=N/30/TB" if jumps else ''
-    audio_jump=f",aselect='{keep}',asetpts=N/SR/TB" if jumps else ''
+    audio_jump=f",aresample=48000,asetnsamples=n=1600:p=0,aselect='{keep}',asetpts=N/SR/TB" if jumps else ''
     seek=[]
     if Path(source).is_absolute():
         seek=['-ss',str(start),'-t',str(duration+.2)]

@@ -62,7 +62,9 @@ def codificar():
 def finalizar(raiz,dest,est,p,original=False):
     base=dest.with_suffix('.base.mp4')
     w=ler(dest.with_suffix('.json'))
-    d=duracao(base)
+    # A duração do contêiner pode incluir amostras AAC além do último quadro.
+    d=float(sp.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries',
+                             'stream=duration','-of','csv=p=0',str(base)],timeout=25))
     ass=(falado if p.get('palavra') else captions)(w,d,est)
     dest.with_suffix('.ass').write_text(ass,encoding='utf8')
     filtro='setsar=1'
@@ -98,7 +100,7 @@ def finalizar(raiz,dest,est,p,original=False):
         filtros.append(f'[{atual}]'+('null' if original else 'ass=fala.ass'+fontes)+'[pronto]')
         args+=['-filter_complex',';'.join(filtros),'-map','[pronto]','-map','0:a:0']
         if p.get('audio'):args+=['-af','highpass=f=75,afftdn=nf=-26,loudnorm=I=-16:TP=-1.5:LRA=10','-ar','48000']
-        executar(args+codificar()+['final.mp4'],tmp)
+        executar(args+codificar()+['-t',str(d),'final.mp4'],tmp)
         (tmp/'final.mp4').replace(dest.with_suffix('.mp4'))
 
 def publicar_local(dest,label,offset,metodo,demo,custom,p):
@@ -126,7 +128,7 @@ def transformar(origem,dest,indices):
     if cortes:
         keep='*'.join(f'not(between(t,{a:.4f},{b:.4f}))' for a,b in cortes)
         executar(['-i',str(base),'-vf',f"select='{keep}',setpts=N/30/TB",
-            '-af',f"aselect='{keep}',asetpts=N/SR/TB",*codificar(),str(novo)],dest.parent)
+            '-af',f"aresample=48000,asetnsamples=n=1600:p=0,aselect='{keep}',asetpts=N/SR/TB",*codificar(),str(novo)],dest.parent)
     else:
         try:os.link(base,novo)
         except OSError:shutil.copyfile(base,novo)

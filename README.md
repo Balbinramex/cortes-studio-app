@@ -6,7 +6,7 @@ Transforme uma gravação ou live em cortes verticais com legendas em português
 
 ## Instalar sem compilar
 
-Abra a [página de versões](https://github.com/Balbinramex/cortes-studio-app/releases). A automação só publica o EXE e o DMG juntos depois da verificação. Compare o SHA-256 do download com o arquivo de somas da versão. Os pacotes não têm certificado comercial nem notarização. Políticas do sistema podem impedir a abertura. Nesse caso use o código e as instruções abaixo.
+Abra a [página de versões](https://github.com/Balbinramex/cortes-studio-app/releases). O instalador para Windows é publicado após o teste. O DMG é anexado quando a verificação no Mac do mesmo commit termina. Compare o SHA-256 do download com o arquivo de somas da versão. Os pacotes não têm certificado comercial nem notarização. Políticas do sistema podem impedir a abertura. Nesse caso use o código e as instruções abaixo.
 
 - **Windows x64**. Execute o EXE e abra Cortes Studio pelo menu Iniciar. O assistente oferece instalar Python 3.12, FFmpeg e Deno via WinGet. Após instalar componentes, abra de novo pelo menu. O primeiro uso ainda precisa de internet. Não apague a pasta da fila ao trocar de versão.
 - **Mac com Apple Silicon**. Monte o DMG e abra **Instalar.command**. Requer Homebrew. Ele prepara as dependências e os modelos e instala em Aplicativos se o destino estiver livre. Para substituir uma instalação antiga, feche o app e faça a troca no Finder. A atualização a partir dos fontes continua exigindo o Xcode. Guarde a cópia anterior até testar.
