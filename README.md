@@ -2,7 +2,7 @@
   <img src="work/CortesLive/Cortes-Studio.svg" alt="Logo do Cortes Studio" width="112" height="112">
 </p>
 
-<h1 align="center">Cortes Studio · 0.9.2</h1>
+<h1 align="center">Cortes Studio · 0.9.3</h1>
 
 Transforme uma gravação ou live em cortes verticais com legendas em português. O app procura falas completas, acompanha o rosto em cena e gera vídeos **1080 × 1920 a 30 fps** para você revisar antes de publicar.
 
@@ -28,6 +28,16 @@ O guia **Seu primeiro corte** abre na primeira execução. Clique em **Tutorial*
 4. Para encontrar uma fala específica, preencha [Palavras-chave](#cortar-por-palavras-chave). Clique em **Gerar cortes** e aguarde a transcrição e a exportação.
 5. Assista a cada sugestão. No Windows, dê dois cliques ou use **Assistir**. No Mac, selecione um corte na fila. Confira o início, a última frase, a voz e a posição do rosto.
 6. Ajuste o texto do post e clique em **Aprovar**. Em **Aprovados**, use o MP4 para publicar. O app não publica por conta própria.
+
+## Legendas para Reels e Shorts
+
+Nos novos cortes, **Texto do post** já recebe uma sugestão editável. O app usa a transcrição, o título e as notas de abertura e fechamento para escolher uma pergunta, uma ideia ou um contraste. Quando há contexto, acrescenta uma fala de apoio e um convite ao leitor. Os tons Conversacional, Direto e Didático ficam em **Painel → Perfis**.
+
+1. Selecione um corte novo ou antigo. No Mac, abra **Texto do post → Sugerir legenda**. No Windows e no Painel, use **Sugerir para Reels** ou **Sugerir para Shorts**.
+2. Compare o texto de **Reels** com a versão curta de **Shorts**. Use a primeira linha como título do Short e, se houver, o segundo parágrafo como descrição.
+3. **Copiar sugestão** preserva o texto atual. **Usar no post** substitui o texto no editor. No Mac a mudança é salva imediatamente, inclusive em Aprovados. No Painel, salve ou aprove depois de revisar. No Windows, aprove para salvar.
+
+As sugestões da prévia são montadas no computador com regras de redação. Confira nomes, números, transcrição e contexto. Uma fala truncada pode gerar só um trecho para revisar. A legenda da publicação é separada das legendas do vídeo e não altera a nota editorial.
 
 ## Cortar por palavras-chave
 
@@ -115,7 +125,7 @@ curl -fL --retry 2 https://huggingface.co/opencv/face_detection_yunet/resolve/ma
 
 ```bash
 bash work/app/build-editor.sh && bash work/app/compile.sh && bash work/app/Bundle.sh
-open work/kit092
+open work/kit093
 ```
 
 Arraste **Cortes Studio.app** para **Aplicativos**. Abra-o e permita acesso a Documentos para salvar os resultados. A assinatura é local. Mantenha a pasta do motor e os modelos no disco.

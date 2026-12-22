@@ -109,7 +109,10 @@ def choose(w,now,editor):
                 if k==-1: return
                 if 0<=k<len(candidates) and len(lines)>=3:
                     _,i,j=candidates[k]
-                    return i,j,'Apple Intelligence',lines[1][:130],lines[2][:500]
+                    blocos=[x.strip() for x in lines[2].split('|') if x.strip()]
+                    if len(blocos)==3 and len(lines[2])<=580:
+                        return i,j,'Apple Intelligence',lines[1][:130],'\n\n'.join(blocos)
+                    return i,j,'Apple Intelligence'
             except (sp.SubprocessError,ValueError,IndexError,OSError):
                 pass
         print('Modelo do Mac indisponível. Usando regras locais.',flush=True)

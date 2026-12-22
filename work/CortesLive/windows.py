@@ -104,7 +104,7 @@ def iniciar(raiz=RAIZ, teste=False):
 
     raiz.mkdir(parents=True, exist_ok=True)
     tela = tk.Tk()
-    tela.title('Cortes Studio 0.9.2')
+    tela.title('Cortes Studio 0.9.3')
     from base64 import b64decode
     from io import BytesIO
     # O atualizador das versões anteriores trata todos os arquivos como texto.
@@ -361,7 +361,40 @@ def iniciar(raiz=RAIZ, teste=False):
     botao(f,'Assistir',abrir)
     botao(f,'Atualizar fila',atualizar)
     botao(f,'Aprovar',salvar,style='Gerar.TButton')
-    ttk.Label(f,text='Edite o texto do post antes de aprovar.').pack(side='right')
+    def sugerir_post(formato):
+        if not selecionado():
+            return messagebox.showinfo('Texto do post','Selecione um corte na fila.')
+        from redacao import do_corte
+        try:
+            r=do_corte(selecionado()[1],raiz)
+        except (KeyError,ValueError):
+            return messagebox.showerror('Texto do post','Confira a transcrição do corte.')
+        valor=r[formato.lower()]
+        janela=tk.Toplevel(tela)
+        janela.title('Legenda para '+formato)
+        janela.configure(bg=fundo)
+        janela.transient(tela)
+        janela.grab_set()
+        ttk.Label(janela,text=r['motivo'],wraplength=430).pack(padx=18,pady=12)
+        previa=tk.Text(janela,width=48,height=13,wrap='word',font=('Segoe UI',11),bg=painel,fg=branco,padx=12,pady=12)
+        previa.insert('1.0',valor)
+        previa.configure(state='disabled')
+        previa.pack(padx=18)
+        def usar():
+            texto.delete('1.0','end')
+            texto.insert('1.0',valor)
+            janela.destroy()
+        def copiar():
+            tela.clipboard_clear()
+            tela.clipboard_append(valor)
+            status.set('Sugestão copiada.')
+            janela.destroy()
+        a=linha(janela)
+        botao(a,'Usar no post',usar,style='Gerar.TButton')
+        botao(a,'Copiar sugestão',copiar)
+        botao(a,'Fechar',janela.destroy)
+    botao(f,'Sugerir para Reels',lambda:sugerir_post('Reels'))
+    botao(f,'Sugerir para Shorts',lambda:sugerir_post('Shorts'))
     def trabalhar(cmd,usar_rosto):
         nonlocal proc
         try:

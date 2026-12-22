@@ -41,13 +41,6 @@ def repetido(s,vistos):
     vistos.append(partes)
     return False
 
-def cta(s,tom):
-    if tom=='Direto':return 'Qual decisão você vai tomar hoje?'
-    if tom=='Didático':return 'Salve para praticar e conte qual passo funcionou para você.'
-    if 'História' in marcas(s):return 'Quando você viveu algo parecido?'
-    if 'Contraponto' in marcas(s):return 'Você concorda? Quero saber por quê.'
-    return 'O que você faria nessa situação?'
-
 def passa(s,d,p):
     alvo=termos(p.get('tema',''))
     return (p.get('minimo',0)<=d<=p.get('maximo',65) and

@@ -6,7 +6,7 @@ from motion import FF,groups
 def texto(words):
     return re.sub(r"\s+([!?,.:;])", r"\1", " ".join(x[2] for x in words)).strip()
 
-def sugerir(words):
+def titular(words):
     fala=texto(words)
     frases=[x.strip() for x in re.split(r'(?<=[.?!])\s+',fala) if x.strip()]
     gancho=frases[0] if frases else fala
@@ -17,15 +17,12 @@ def sugerir(words):
     if len(gancho)>105:
         gancho=gancho[:100].rsplit(' ',1)[0].rstrip('.,:')+'…'
     titulo=gancho[0].upper()+gancho[1:] if gancho else "Trecho para revisar"
-    if titulo.endswith('?'):
-        cta='Como você responderia a essa pergunta?'
-    elif re.search(r'\b(passos?|aprend[ae]|teste|estratégia|método|prática|comece)\b',fala,re.I):
-        cta='Qual é o primeiro passo que você consegue dar hoje?'
-    else: cta='Que experiência sua você lembrou ao ouvir isso?'
-    extra=''
-    if len(frases)>2 and len(frases[-1])>28 and len(frases[-1])<140 and frases[-1].lower()!=titulo.lower():
-        extra='\n\n'+frases[-1]
-    return titulo,titulo+extra+'\n\n'+cta
+    return titulo
+
+def sugerir(words,scores=(),tom=''):
+    from redacao import sugestoes
+    titulo=titular(words)
+    return titulo,sugestoes(texto(words),titulo,scores,tom)['reels']
 
 def nota(words,duration):
     texto_inicial=texto(words)[:115]
@@ -42,14 +39,13 @@ def tempo(t):
     n=max(0,round(t*1000))
     return f'{n//3600000:02}:{n//60000%60:02}:{n//1000%60:02},{n%1000:03}'
 
-def indexar(dest,label,inicio=0.0,metodo='Local',demo=False,custom=()):
+def indexar(dest,label,inicio=0.0,metodo='Local',demo=False,custom=(),tom=''):
     mp4=dest.with_suffix('.mp4')
     words=json.loads(dest.with_suffix('.json').read_text())
     duration=float(sp.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',str(mp4)],text=True))
     if not words or not math.isfinite(duration) or duration<=0: raise ValueError('Corte vazio')
-    title,copy=sugerir(words)
-    if len(custom)==2: title,copy=custom
     scores=nota(words,duration)
+    title,copy=custom if len(custom)==2 else sugerir(words,scores,tom)
     # Os tempos do SRT acompanham a fala. O ASS mantém o tratamento animado.
     gs=list(groups(words))
     pts=[row[0][0] for row in gs]+[duration]
@@ -62,6 +58,7 @@ def indexar(dest,label,inicio=0.0,metodo='Local',demo=False,custom=()):
     dest.with_suffix('.srt').write_text(''.join(f"{i}\n{tempo(x['start'])} --> {tempo(x['end'])}\n{x['text']}\n\n" for i,x in enumerate(cues,1)))
     sp.run([FF,'-nostdin','-v','error','-y','-ss',str(min(1.6,duration/3)),'-i',str(mp4),'-frames:v','1','-vf','scale=270:480','-q:v','3',str(dest.with_suffix('.jpg'))],check=True)
     meta=dict(title=title,copy=copy,scores=scores,duration=duration,source=label,offset=inicio,method=metodo,demo=demo,cues=cues)
+    if tom:meta['tom']=tom
     tmp=dest.with_suffix('.meta.tmp')
     tmp.write_text(json.dumps(meta,ensure_ascii=False))
     tmp.replace(dest.with_suffix('.meta.json'))

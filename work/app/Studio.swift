@@ -45,6 +45,7 @@ private let profiles:[URL] = {
         do {try fm.createDirectory(at:workspace,withIntermediateDirectories:true); try p.run()}
         catch {status="Não consegui iniciar o painel. Verifique o ambiente Python."}
     }
+    @Published var postAberto=false
     @Published var palavras = ""
     @Published var tutorial = !UserDefaults.standard.bool(forKey:"tutorial080")
     @Published var options=false
@@ -328,6 +329,85 @@ struct Card:View {
         .overlay(RoundedRectangle(cornerRadius:12).stroke(highlighted ? accent.opacity(0.8):hairlineColor))
     }
 }
+private struct PropostaPost:Decodable, Sendable {
+    let reels:String
+    let shorts:String
+    let motivo:String
+
+    static func ler(_ arquivo:URL) throws -> PropostaPost {
+        let p=Process(), saida=Pipe()
+        p.executableURL=engineRoot.appendingPathComponent(".venv/bin/python")
+        p.arguments=["-B",tool.appendingPathComponent("redacao.py").path,arquivo.path]
+        p.standardOutput=saida
+        p.standardError=FileHandle.nullDevice
+        try p.run()
+        let dados=saida.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        guard p.terminationStatus==0 else {throw CocoaError(.fileReadUnknown)}
+        return try JSONDecoder().decode(PropostaPost.self,from:dados)
+    }
+}
+
+private final class EstadoPost:ObservableObject {
+    @Published var shorts=false
+    @Published var proposta:PropostaPost?
+    @Published var erro=false
+}
+
+private struct SugestaoPost:View {
+    @ObservedObject var s:Store
+    let corte:Item
+    @StateObject private var ui=EstadoPost()
+    func fechar() {s.postAberto=false}
+    var body:some View {
+        VStack(alignment:.leading,spacing:14) {
+            HStack {
+                Text("Legenda da publicação").font(.headline)
+                Spacer()
+                Button("Fechar"){fechar()}
+            }
+            Picker("Formato",selection:$ui.shorts) {
+                Text("Reels").tag(false)
+                Text("Shorts").tag(true)
+            }.labelsHidden().pickerStyle(.segmented)
+            if let p=ui.proposta {
+                let legenda=ui.shorts ? p.shorts:p.reels
+                Text(ui.shorts ? "Use a primeira linha como título do Short.":p.motivo)
+                    .foregroundStyle(.secondary).font(.callout).fixedSize(horizontal:false,vertical:true)
+                ScrollView {
+                    Text(legenda).textSelection(.enabled).lineSpacing(4)
+                        .frame(maxWidth:.infinity,alignment:.leading).padding(14)
+                }.frame(height:195).background(panel,in:RoundedRectangle(cornerRadius:10))
+                HStack {
+                    Button("Copiar sugestão"){
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(legenda,forType:.string)
+                        s.toast("Sugestão copiada")
+                        fechar()
+                    }
+                    Spacer()
+                    Button("Usar no post"){
+                        guard s.selected==corte.id else {return}
+                        s.modify{$0.copy=legenda}
+                        fechar()
+                    }.buttonStyle(.borderedProminent).disabled(s.selected != corte.id)
+                }
+                Text("Usar no post substitui o texto salvo deste corte.").font(.caption).foregroundStyle(.secondary)
+            } else if ui.erro {
+                Text("Não consegui criar a legenda. Confira a transcrição e o ambiente Python.")
+                    .fixedSize(horizontal:false,vertical:true)
+            } else {
+                ProgressView("Lendo a fala…")
+            }
+        }.padding(18).frame(width:380).preferredColorScheme(.dark).tint(accent)
+        .task {
+            let url=corte.file("meta.json")
+            do { ui.proposta=try await Task.detached {try PropostaPost.ler(url)}.value }
+            catch { ui.erro=true }
+        }
+    }
+}
+
 struct Screen:View {
     @ObservedObject var s:Store
     let clock=Timer.publish(every:2,on:.main,in:.common).autoconnect()
@@ -335,7 +415,7 @@ struct Screen:View {
         VStack(spacing:14){
             HStack(spacing:10) {
                 Image(nsImage:NSApplication.shared.applicationIconImage).resizable().scaledToFit().frame(width:38,height:38).accessibilityHidden(true)
-                Text("Cortes Studio 0.9.2").font(.system(size:20,weight:.bold,design:.rounded)).tracking(-0.6)
+                Text("Cortes Studio 0.9.3").font(.system(size:20,weight:.bold,design:.rounded)).tracking(-0.6)
                 Rectangle().fill(hairlineColor).frame(width:1,height:20).padding(.horizontal,9)
                 Circle().fill(s.issue ? .yellow : s.active ? mint:muted).frame(width:7,height:7)
                 Text(s.status).font(.system(size:12,weight:.medium)).foregroundStyle(s.issue ? .yellow:muted).lineLimit(1).help(s.status)
@@ -611,7 +691,12 @@ struct Screen:View {
                 }.frame(maxHeight:.infinity)
             }
             HStack{
-                if s.tab==0 {Text("Salvo no Mac").foregroundStyle(muted).font(.caption)}
+                if s.tab==0 {
+                    Button{s.postAberto=true}label:{
+                        Label("Sugerir legenda",systemImage:"text.bubble").font(.system(size:12,weight:.semibold))
+                    }.buttonStyle(.plain).foregroundStyle(accent)
+                    .popover(isPresented:$s.postAberto){SugestaoPost(s:s,corte:x).id(x.id)}
+                }
                 else {Text("Clique para ouvir").foregroundStyle(muted).font(.caption)}
                 Spacer()
                 Button{
@@ -689,7 +774,7 @@ struct Tutorial:View {
             passo("person.crop.circle","Defina o foco","Em Pessoa, escolha fotos de quem vai aparecer. Deixe sem foto para acompanhar o rosto em cena.")
             passo("text.magnifyingglass","Busque uma fala","Em Palavras-chave, separe expressões por vírgulas. Deixe vazio para a seleção automática.")
             passo("textformat","Ajuste a legenda","Em Estilo → Studio, clique na cor de Destaque. Você também pode importar uma fonte TTF ou OTF.")
-            passo("checkmark.circle","Gere e revise","Clique em Gerar cortes ou Buscar do início. Na Fila, confira a voz e as legendas. Aprovar salva uma cópia em Aprovados.")
+            passo("checkmark.circle","Gere e revise","Clique em Gerar cortes ou Buscar do início. Na Fila, confira a voz e as legendas. Em Texto do post, use Sugerir legenda para Reels e Shorts.")
             Divider()
             HStack {
                 Text("Reabra pelo botão Tutorial.").font(.caption).foregroundStyle(.secondary)

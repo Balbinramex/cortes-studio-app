@@ -3,7 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 import re,os,shutil,subprocess as sp,time
-from curadoria import ler,salvar,normal,termos,marcas,cta
+from curadoria import ler,salvar,normal,termos,marcas
 from editorial import texto,indexar
 from motion import captions,header,clock,FF
 from estilos import Estilo,copiar_fonte,fonte_da_sessao
@@ -104,12 +104,7 @@ def finalizar(raiz,dest,est,p,original=False):
         (tmp/'final.mp4').replace(dest.with_suffix('.mp4'))
 
 def publicar_local(dest,label,offset,metodo,demo,custom,p):
-    if p and not custom:
-        from editorial import sugerir
-        w=ler(dest.with_suffix('.json'))
-        titulo,post=sugerir(w)
-        custom=[titulo,post.rsplit('\n\n',1)[0]+'\n\n'+cta(texto(w),p.get('tom'))]
-    m=indexar(dest,label,offset,metodo,demo,custom)
+    m=indexar(dest,label,offset,metodo,demo,custom,tom=p.get('tom',''))
     if p:
         m['perfil']=p.get('nome','')
         if p.get('voz'):

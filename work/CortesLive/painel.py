@@ -213,6 +213,9 @@ class Mesa:
         if self.extra and op=='privado':return self.extra.acao(d,self)
         id_=d['id']
         base,m=self.itens[id_]
+        if op=='legenda':
+            from redacao import do_corte
+            return do_corte(ler(base.with_suffix('.meta.json')),self.raiz)
         if op=='palavras':
             w=ler(base.with_suffix('.json'))
             if not w:raise ValueError('Transcrição por palavra indisponível para este vídeo.')

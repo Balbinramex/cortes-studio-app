@@ -32,6 +32,9 @@ section{margin-top:10px}#review{overflow-wrap:anywhere}details{border-top:1px so
 <div id="list"></div></div>
 <div class="box"><video id="player" controls playsinline preload="metadata"></video><p id="detalhe">Gere um corte no aplicativo para começar.</p><small>Nota editorial de 0 a 100. Confira o contexto e quem está falando.</small></div>
 <div class="box" id="review" hidden><h2 id="titulo"></h2><p id="fala"></p>
+<div class="row"><button id="legendaReels">Sugerir para Reels</button><button id="legendaShorts">Sugerir para Shorts</button></div>
+<section id="previaPost" hidden><small id="motivoPost"></small><output id="sugestaoPost"></output>
+<div class="row"><button id="usarPost">Usar no post</button><button id="copiarPost">Copiar sugestão</button><button id="fecharPost">Fechar</button></div></section>
 <label>Texto para publicação<textarea rows="5" id="post"></textarea></label>
 <div class="row"><button class="primary" data-stage="1">Aprovar</button><button data-stage="0">Salvar na fila</button><button data-stage="2">Arquivar</button><button id="copiar">Copiar texto</button></div>
 <details><summary>Editar pela transcrição</summary><p>Marque as palavras a remover. Revise as sugestões antes de criar outra versão.</p>
@@ -96,7 +99,7 @@ function listar(){
 }
 function selecionar(m){
  if(atual===m.id)return
- atual=m.id;$('review').hidden=false;$('player').src='video/'+encodeURIComponent(m.id)
+ atual=m.id;$('previaPost').hidden=true;$('review').hidden=false;$('player').src='video/'+encodeURIComponent(m.id)
  txt('titulo',m.titulo);txt('fala',m.fala);$('post').value=m.post
  txt('detalhe',[m.origem,Math.round(m.inicio)+' s',m.marcas.join(' · '),m.metodo,m.perfil,m.voz].filter(Boolean).join(' • '))
  marcados.clear();trans=null;txt('words','');listar()
@@ -118,6 +121,17 @@ function mostrar(){
 $('words').parentElement.ontoggle=e=>{if(e.target.open&&!trans)carregar()}
 $('sugerir').onclick=()=>{trans?.vicios.forEach(x=>marcados.add(x));mostrar()}
 $('reset').onclick=()=>{marcados.clear();mostrar()}
+for(const formato of ['Reels','Shorts'])$('legenda'+formato).onclick=async()=>{
+ const id=atual
+ const r=await chamar({acao:'legenda',id})
+ if(atual!==id)return
+ txt('motivoPost',formato+' · '+r.motivo)
+ txt('sugestaoPost',r[formato.toLowerCase()])
+ $('previaPost').hidden=false
+}
+$('usarPost').onclick=()=>{$('post').value=$('sugestaoPost').textContent;$('previaPost').hidden=true;txt('status','Confira o texto antes de salvar.')}
+$('fecharPost').onclick=()=>{$('previaPost').hidden=true}
+$('copiarPost').onclick=async()=>{await navigator.clipboard.writeText($('sugestaoPost').textContent);txt('status','Sugestão copiada')}
 $('copiar').onclick=async()=>{await navigator.clipboard.writeText(val('post'));txt('status','Texto copiado')}
 for(let b of document.querySelectorAll('[data-stage]'))b.onclick=async()=>{
  await chamar({acao:'revisar',id:atual,etapa:+b.dataset.stage,post:val('post')});await atualizar()
