@@ -45,6 +45,14 @@ class Consulta(unittest.TestCase):
         self.assertNotIn('https',str(erro.exception))
         consulta.assert_called_once()
 
+    @patch('reprise.consultar')
+    def test_dns(self, consulta, yt):
+        consulta.side_effect=[sp.CompletedProcess([],1,'','Unable to download: getaddrinfo failed'),
+                              sp.CompletedProcess([],1,'','Unable to download: Failed to resolve www.youtube.com')]
+        with self.assertRaisesRegex(SystemExit,'DNS'):
+            reprise.baixar(URL,2,Path('.'),Mock(),Mock())
+        self.assertEqual(consulta.call_count,2)
+
     def test_subprocesso_real(self, yt):
         cmd=[sys.executable,'-c','print("was_live|NA|34")']
         self.assertEqual(reprise.consultar(cmd,15,Mock(),Mock()).stdout.strip(),'was_live|NA|34')

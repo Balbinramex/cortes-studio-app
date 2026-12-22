@@ -113,6 +113,9 @@ def validar(target,secs):
     return target
 
 def motivo(erro):
+    if any(x in erro.lower() for x in ('getaddrinfo', 'resolve host', 'failed to resolve',
+                                       'nodename nor servname', 'name resolution', 'name or service not known')):
+        return 'Não foi possível localizar o YouTube. Confira a conexão e o DNS'
     for chave, aviso in [
         ('requested format is not available','Formato indisponível'),
         ('403 forbidden','Acesso ao vídeo recusado (403)'),
@@ -120,8 +123,6 @@ def motivo(erro):
         ('sign in','O YouTube pediu login'),
         ('private video','Vídeo privado'),
         ('video unavailable','Vídeo indisponível'),
-        ('getaddrinfo','Não foi possível localizar o YouTube. Verifique o DNS'),
-        ('resolve host','Não foi possível localizar o YouTube. Verifique o DNS'),
         ('certificate_verify_failed','O certificado TLS não pôde ser validado'),
         ('no supported javascript runtime','Instale o Deno e reabra o app'),
         ('timed out','Tempo de conexão esgotado'),
@@ -179,7 +180,9 @@ def disponibilidade(url, log, check):
                     'is_live', 'was_live', 'not_live', 'post_live', 'is_upcoming'):
                 return linhas[0], opcoes == ['--force-ipv4']
             aviso = motivo(p.stderr or '')
-            if any(x in aviso for x in ('login', 'Limite', 'privado', 'indisponível', 'TLS')):
+            if i and 'DNS' in aviso:
+                raise SystemExit(aviso+'. Abra um arquivo local enquanto a rede estiver indisponível.')
+            if any(x in aviso for x in ('login', 'Limite', 'privado', 'Vídeo indisponível', 'TLS')):
                 raise SystemExit(aviso+'. Confira o acesso ou abra um arquivo local.')
         if not i:
             log(aviso+'. Tentando a consulta completa por IPv4.')

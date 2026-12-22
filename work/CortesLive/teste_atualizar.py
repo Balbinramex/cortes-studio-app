@@ -70,6 +70,10 @@ class Atualizacao(unittest.TestCase):
                          and os.getenv('GITHUB_REF')=='refs/heads/main', 'Somente na main publicada')
     def test_pacote_publicado(self):
         sha = os.environ['GITHUB_SHA']
+        with patch('atualizar.manifesto',return_value={}):
+            oferta = app.verificar()
+            self.assertTrue(oferta['resumo'])
+            app.validar_id(oferta['sha'])
         app.instalar_windows(sha,self.raiz)
         pasta=self.raiz/'.versoes'/sha
         self.assertEqual(app.manifesto(app.PROJETO),app.manifesto(pasta))
