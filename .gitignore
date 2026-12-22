@@ -71,3 +71,9 @@ work/CortesLive/Revisao/
 *.exe
 *.dll
 .versoes/
+/Preferencias/
+/Projetos/
+/Multicamera/
+/Exportados/
+/dist/
+/pacote/

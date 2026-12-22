@@ -1,8 +1,16 @@
-# Cortes Studio · 0.8.1
+# Cortes Studio · 0.9.0
 
 Transforme uma gravação ou live em cortes verticais com legendas em português. O app procura falas completas, acompanha o rosto em cena e gera vídeos **1080 × 1920 a 30 fps** para você revisar antes de publicar.
 
 [Baixar o código em ZIP](https://github.com/Balbinramex/cortes-studio-app/archive/refs/heads/main.zip) · [Windows](#windows) · [macOS](#macos) · [Primeiro corte](#primeiro-corte) · [Trocar o azul](#legendas) · [Atualizações](#atualizações) · [Ajuda](#ajuda)
+
+## Instalar sem compilar
+
+Abra a [página de versões](https://github.com/Balbinramex/cortes-studio-app/releases). A automação só publica o EXE e o DMG juntos depois da verificação. Compare o SHA-256 do download com o arquivo de somas da versão. Os pacotes não têm certificado comercial nem notarização. Políticas do sistema podem impedir a abertura. Nesse caso use o código e as instruções abaixo.
+
+- **Windows x64**. Execute o EXE e abra Cortes Studio pelo menu Iniciar. O assistente oferece instalar Python 3.12, FFmpeg e Deno via WinGet. Após instalar componentes, abra de novo pelo menu. O primeiro uso ainda precisa de internet. Não apague a pasta da fila ao trocar de versão.
+- **Mac com Apple Silicon**. Monte o DMG e abra **Instalar.command**. Requer Homebrew. Ele prepara as dependências e os modelos e instala em Aplicativos se o destino estiver livre. Para substituir uma instalação antiga, feche o app e faça a troca no Finder. A atualização a partir dos fontes continua exigindo o Xcode. Guarde a cópia anterior até testar.
+- Para verificar a instalação, clique em **Painel → Lives e entrega → Executar diagnóstico**. O primeiro processamento pode baixar modelos adicionais. O modo econômico limita as threads da codificação. Uma cópia sem legendas ocupa espaço adicional por corte.
 
 O ZIP contém o código e os scripts de instalação. Extraia a pasta antes de começar. No Windows, use o iniciador. No Mac, compile o aplicativo seguindo as instruções abaixo.
 
@@ -16,6 +24,21 @@ O guia **Seu primeiro corte** abre na primeira execução. Clique em **Tutorial*
 4. Clique em **Gerar cortes**. Aguarde a transcrição e a exportação. A fila recebe os trechos com uma fala concluída.
 5. Assista a cada sugestão. No Windows, dê dois cliques ou use **Assistir**. No Mac, selecione um corte na fila. Confira o início, a última frase, a voz e a posição do rosto.
 6. Ajuste o texto do post e clique em **Aprovar**. Em **Aprovados**, use o MP4 para publicar. O app não publica por conta própria.
+
+## Painel de edição
+
+O botão **Painel** abre o navegador padrão no próprio computador. Não compartilhe a URL da mesa de edição. Use **Encerrar painel** ao terminar. Se fechar a aba, o servidor se encerra após cerca de cinco minutos sem atividade.
+
+1. Em **Perfis**, escolha **Sem perfil**, dê um nome e configure cor, fonte, logotipo, estilo, tema, tipo de fala, duração, quantidade e tom do post. Para focar em alguém, informe até oito caminhos de fotos, um por linha. Use arquivos próprios ou autorizados. Clique em **Salvar e ativar**. O perfil passa a valer nas próximas gerações. Fotos escolhidas diretamente na janela do app têm prioridade. Desative o perfil antes de mudar de pessoa.
+2. Gere cortes na janela principal. Com um perfil, a seleção local pontua as falas e evita sobreposição por trecho analisado. O filtro de tema considera qualquer palavra relevante digitada. Em lives, a análise ocorre por janela. A quantidade é um limite, sem garantia de preencher a fila.
+3. Em **Fila**, procure uma frase ou tema, escolha uma categoria, ajuste a duração e use **Top 10**. A nota estima a força da abertura, o fechamento, o ritmo e a duração. Os marcadores usam regras de linguagem. Confira contexto, sentido e autoria antes de aprovar. Desmarque **Ocultar similares** para comparar revisões.
+4. Em **Editar pela transcrição**, marque palavras ou revise as sugestões de vícios de fala. **Criar versão** gera outra entrada e mantém o original. Confira os pontos de corte. Vídeos antigos sem base limpa mantêm a legenda já gravada. Os efeitos opcionais incluem aproximação em ênfases, legenda por palavra, redução de ruído, volume nivelado e contraste. A imagem de apoio usa uma foto do **Banco de imagens** local por até dois segundos quando o nome ou título coincide com a fala.
+5. Edite e copie o post ou aprove o vídeo. Em **Exportar**, escolha 9:16, 4:5, 1:1 ou 16:9. Os formatos maiores preservam o enquadramento vertical sobre fundo desfocado. Veja **Exportados**. **Projeto CapCut** separa o vídeo vertical sem legendas e o SRT em **Projetos**. Com pycapcut instalado, tenta criar também um rascunho local experimental com duas faixas. A compatibilidade depende da versão do CapCut. Se necessário, importe os dois arquivos separadamente. Efeitos do app não viram camadas individuais.
+6. A referência acústica é opcional. Baixe o modelo pelo painel antes de fornecer uma gravação com voz isolada. A comparação usa até os primeiros 12 segundos de cada arquivo e serve para revisão. Um valor alto não comprova identidade ou autoria.
+7. Em **Lives e entrega**, coloque links HTTPS do YouTube, um por linha. Clique em **Monitorar** e, se desejar, ative notificações. A checagem roda a cada dois minutos enquanto o painel estiver aberto e sem captura. Uma transmissão por vez. **Parar** encerra o monitor e solicita a parada da captura. Falhas de conexão, bloqueios e atrasos do YouTube podem impedir a captura.
+8. **Duas câmeras** requer gravações locais alinhadas desde o início, com microfones separados e até 30 minutos. A montagem em 720p alterna por volume e mistura o áudio. Abra o resultado em **Vídeos**.
+9. **Revisar no celular** gera um link temporário apenas para assistir e aprovar o corte selecionado. Use rede privada confiável. Qualquer pessoa com o link e acesso à rede pode usá-lo por dez minutos, até a aprovação ou a revogação. Sem criptografia no Wi-Fi. O firewall precisa permitir a conexão.
+10. A cópia para o **Google Drive** requer uma pasta sincronizada local já configurada. Ao ativar, o painel copia todos os aprovados atuais e futuros para a subpasta Cortes Studio. Confira os destinatários e o estado da sincronização no Drive. Desativar ou arquivar não remove cópias anteriores.
 
 ## Windows
 
@@ -58,7 +81,7 @@ ENGINE="$HOME/.local/share/cortes-studio/engine"
 DADOS="$HOME/Documents/Cortes Studio"
 mkdir -p "$ENGINE/assets/models" "$DADOS/work/CortesLive" work/clang
 python3.12 -m venv "$ENGINE/.venv"
-"$ENGINE/.venv/bin/python" -m pip install numpy opencv-python Pillow onnxruntime
+"$ENGINE/.venv/bin/python" -m pip install numpy opencv-python Pillow onnxruntime kaldi-native-fbank psutil pycapcut==0.0.4
 command -v whisper-cli ffprobe yt-dlp
 "$(brew --prefix ffmpeg-full)/bin/ffmpeg" -hide_banner -filters | grep ' ass '
 ```
@@ -78,7 +101,7 @@ curl -fL --retry 2 https://huggingface.co/opencv/face_detection_yunet/resolve/ma
 
 ```bash
 bash work/app/build-editor.sh && bash work/app/compile.sh && bash work/app/Bundle.sh
-open work/kit081
+open work/kit090
 ```
 
 Arraste **Cortes Studio.app** para **Aplicativos**. Abra-o e permita acesso a Documentos para salvar os resultados. A assinatura é local. Mantenha a pasta do motor e os modelos no disco.

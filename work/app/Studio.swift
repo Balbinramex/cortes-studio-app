@@ -31,6 +31,20 @@ private let profiles:[URL] = {
         .sorted { $0.lastPathComponent < $1.lastPathComponent }
 }()
 @MainActor final class Store: ObservableObject {
+    func abrirPainel() {
+        let p=Process()
+        p.executableURL=engineRoot.appendingPathComponent(".venv/bin/python")
+        p.arguments=["-B",tool.appendingPathComponent("painel.py").path,workspace.path]
+        var env=ProcessInfo.processInfo.environment
+        env["PATH"]="/opt/homebrew/bin:/usr/local/bin:"+fm.homeDirectoryForCurrentUser.path+"/.local/bin:/usr/bin:/bin"
+        env["CORTES_ENGINE"]=engineRoot.path
+        env["YUNET"]=engineRoot.appendingPathComponent("assets/models/face_detection_yunet_2023mar.onnx").path
+        env["MODELO_CORTES"]=installed.path
+        p.environment=env
+        p.currentDirectoryURL=workspace
+        do {try fm.createDirectory(at:workspace,withIntermediateDirectories:true); try p.run()}
+        catch {status="Não consegui iniciar o painel. Verifique o ambiente Python."}
+    }
     @Published var tutorial = !UserDefaults.standard.bool(forKey:"tutorial080")
     @Published var options=false
     @Published var showStyle=false
@@ -316,13 +330,14 @@ struct Screen:View {
         VStack(spacing:14){
             HStack(spacing:10) {
                 Image(systemName:"scissors").font(.system(size:17,weight:.bold)).foregroundStyle(.black).frame(width:32,height:32).background(accent,in:RoundedRectangle(cornerRadius:9))
-                Text("Cortes Studio 0.8.1").font(.system(size:20,weight:.bold,design:.rounded)).tracking(-0.6)
+                Text("Cortes Studio 0.9.0").font(.system(size:20,weight:.bold,design:.rounded)).tracking(-0.6)
                 Rectangle().fill(hairlineColor).frame(width:1,height:20).padding(.horizontal,9)
                 Circle().fill(s.issue ? .yellow : s.active ? mint:muted).frame(width:7,height:7)
                 Text(s.status).font(.system(size:12,weight:.medium)).foregroundStyle(s.issue ? .yellow:muted).lineLimit(1).help(s.status)
                 if s.active { Text(s.stamp,style:.timer).monospacedDigit().font(.caption).foregroundStyle(mint).frame(width:66) }
                 Spacer()
                 if !s.note.isEmpty {Text(s.note).foregroundStyle(mint).font(.caption).lineLimit(1)}
+                Button{s.abrirPainel()}label:{Label("Painel",systemImage:"slider.horizontal.3")}.buttonStyle(Pill(height:32))
                 MenuAtualizacao(store:s,dados:workspace)
                 Button{s.tutorial=true}label:{Label("Tutorial",systemImage:"questionmark.circle")}.buttonStyle(Pill(height:32))
                 Button{s.showLog.toggle()}label:{Image(systemName:"list.bullet.rectangle")}.buttonStyle(.plain).help("Registro da captura")

@@ -90,6 +90,7 @@ def processar(paths,ref,args,out,log,check,listen,choose,merge):
         with (out/'triagem.jsonl').open('a') as f:
             print(json.dumps(dict(arquivo=arq.name,estado=estado,**info),ensure_ascii=False),file=f)
         log(estado)
+    perfil=getattr(args,"perfil",{})
     for ix,path in enumerate(paths,1):
         check()
         log('Vídeo',ix,'de',len(paths),'·',path.name[:65])
@@ -119,6 +120,7 @@ def processar(paths,ref,args,out,log,check,listen,choose,merge):
             with tempfile.TemporaryDirectory(dir=out) as tmp:
                 tmp=Path(tmp)
                 for lo,hi in zones:
+                    if total>=perfil.get('quantidade',99999):break
                     words=[]
                     a=lo
                     while a<hi:
@@ -130,9 +132,19 @@ def processar(paths,ref,args,out,log,check,listen,choose,merge):
                         check()
                         words=merge(words,nw,a+2) if words else nw
                         words=[row for row in words if row[0]>=prev and row[1]<=b+.2 and row[0]>=lo]
-                        with (out/'janelas.jsonl').open('a') as f:print(json.dumps(dict(arquivo=path.name,palavras=words),ensure_ascii=False),file=f)
-                        while words:
-                            pick=selecionar(words,args.editor,choose,ok)
+                        with (out/'janelas.jsonl').open('a') as f:print(json.dumps(dict(arquivo=path.name,palavras=nw if perfil else words),ensure_ascii=False),file=f)
+                        if perfil and b<hi:
+                            a=b-4
+                            continue
+                        if perfil:
+                            from curadoria import melhores
+                            opcoes=melhores(words,perfil,ok)
+                            registrar(path,'Trechos ranqueados',quantidade=len(opcoes))
+                        while words and total<perfil.get('quantidade',99999):
+                            if perfil:
+                                pick=opcoes.pop(0) if opcoes else None
+                            else:
+                                pick=selecionar(words,args.editor,choose,ok)
                             if not pick:break
                             i,j,method=pick[:3]
                             start=max(0,words[i][0]-.18)
@@ -159,14 +171,15 @@ def processar(paths,ref,args,out,log,check,listen,choose,merge):
                                 if args.zoom>100:vertical=trajeto(trecho,start,end-start,eixo=4)
                             render(tmp,str(path),start,end-start,cue,dest,result.get('centro',args.centro),
                                    args.encurtar,follow=ref is None,estilo=args.visual,positions=positions,
-                                   vertical=vertical,zoom=args.zoom)
+                                   vertical=vertical,zoom=args.zoom,perfil=perfil)
                             name=(args.pessoa+' • conferir voz • ' if ref else '')+(args.rotulo if args.reprise and args.rotulo else path.stem)
-                            indexar(dest,name,start,method+(' • semelhança visual' if ref else ''),args.demonstracao,pick[3:])
+                            from montagem import publicar_local
+                            publicar_local(dest,name,start,method+(' • semelhança visual' if ref else ''),args.demonstracao,pick[3:],perfil)
                             total+=1
                             registrar(path,'Para revisar '+dest.name,inicio=start,fim=end,avaliacao=result)
                             prev=end
                             check()
-                            words=words[j+1:]
+                            if not perfil:words=words[j+1:]
                         if b==hi:break
                         a=b-4
                         words=[row for row in words if row[0]>b-65]

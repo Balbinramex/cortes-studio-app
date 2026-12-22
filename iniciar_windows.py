@@ -31,5 +31,7 @@ pronto = env/('preparado-'+hashlib.sha256(deps.read_bytes()).hexdigest())
 if not pronto.exists():
     sp.run([str(python), '-m', 'pip', 'install', '-r', str(deps)], check=True)
     sp.run([str(python), '-c', 'import tkinter, cv2, faster_whisper, PIL, yt_dlp'], check=True)
+    if sp.call([str(python), '-m', 'pip', 'install', 'pycapcut==0.0.4']):
+        print('Rascunho CapCut indisponível. O kit de vídeo e SRT continua disponível.')
     pronto.touch()
 sys.exit(sp.call([str(python), '-X', 'utf8', str(raiz/'work/CortesLive/windows.py'), *teste]))

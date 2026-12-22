@@ -17,7 +17,8 @@ API = 'https://api.github.com/repos/' + REPO
 PASTA = Path(__file__).resolve().parent
 PROJETO = PASTA.parents[1]
 ARQUIVOS = ['README.md', 'Cortes-Studio.cmd', 'iniciar_windows.py', 'requirements-windows.txt',
-            '.gitignore', '.gitattributes', '.github/workflows/windows.yml']
+            '.gitignore', '.gitattributes', '.github/workflows/windows.yml', '.github/workflows/distribuir.yml',
+            'Instalar.command', 'Cortes.iss', 'Preparar.cmd', 'work/CortesLive/painel.html']
 PADROES = ['work/CortesLive/*.py', 'work/CortesLive/*.command', 'work/CortesLive/editor.txt',
            'work/app/*.swift', 'work/app/*.sh', 'work/app/tests/*.swift']
 

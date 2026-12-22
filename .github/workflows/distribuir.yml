@@ -1,0 +1,93 @@
+name: Distribuição
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: publicar-instaladores
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-windows.txt
+      - name: Preparar e compilar instalador
+        run: |
+          git archive --format=zip -o fontes.zip HEAD
+          Expand-Archive fontes.zip pacote
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $compiler)) { choco install innosetup -y --no-progress }
+          & $compiler Cortes.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Inno Setup' }
+          choco install ffmpeg -y --no-progress
+      - name: Instalar em pasta de teste e validar a janela
+        run: |
+          $raiz = "$env:RUNNER_TEMP\CortesTeste"
+          $p = Start-Process .\dist\Cortes-Studio-Windows.exe -Wait -PassThru -ArgumentList "/VERYSILENT /NORESTART /DIR=$raiz"
+          if ($p.ExitCode -ne 0) { throw 'Instalador' }
+          Set-Location "$raiz\versao-0.9.0"
+          .\Cortes-Studio.cmd --teste
+          if ($LASTEXITCODE -ne 0) { throw 'Janela' }
+          .\.venv\Scripts\python.exe -m unittest discover -s work/CortesLive -p "teste*.py"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Windows
+          path: dist/*.exe
+          if-no-files-found: error
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compilar e verificar o DMG
+        run: |
+          set -eu
+          export DEVELOPER_DIR="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer"
+          mkdir -p work/clang imagem
+          bash work/app/build-editor.sh
+          bash work/app/compile.sh
+          bash work/app/Bundle.sh
+          ditto "work/kit090/Cortes Studio.app" "imagem/Cortes Studio.app"
+          cp Instalar.command README.md imagem/
+          chmod +x imagem/Instalar.command
+          ln -s /Applications imagem/Aplicativos
+          hdiutil create -volname 'Cortes Studio' -srcfolder imagem -format UDZO Cortes-Studio-Mac.dmg
+          hdiutil verify Cortes-Studio-Mac.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mac
+          path: Cortes-Studio-Mac.dmg
+          if-no-files-found: error
+  release:
+    needs: [windows, mac]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Publicar uma vez por versão
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          if gh release view v0.9.0 >/dev/null 2>&1; then exit 0; fi
+          sha256sum *.exe *.dmg > SHA256SUMS.txt
+          gh release create v0.9.0 --target "$GITHUB_SHA" --title "Cortes Studio 0.9.0" --notes "Painel de edição, perfis locais, monitoramento e exportação. Leia o README antes da primeira instalação. Instaladores sem certificado comercial." *.exe *.dmg SHA256SUMS.txt

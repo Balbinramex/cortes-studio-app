@@ -3,3 +3,5 @@ numpy>=1.26,<3
 opencv-python-headless>=4.10,<5
 Pillow>=10.4,<14
 yt-dlp[default]>=2025.11.12
+kaldi-native-fbank>=1.21,<2
+psutil>=6,<9

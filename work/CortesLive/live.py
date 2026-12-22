@@ -157,12 +157,15 @@ def main():
     p.add_argument('--somente-triagem',action='store_true')
     p.add_argument('--reprise',type=int,help='Minutos a partir do início da transmissão (1 a 180)')
     args=p.parse_args()
+    from curadoria import preparar
+    try:preparar(args)
+    except (ValueError,OSError) as erro:p.error(str(erro))
     if args.grupo and not args.foto:p.error('O modo de grupo requer uma foto.')
     if not 100<=args.zoom<=160 or (args.zoom!=100 and not args.grupo):
         p.error('Use zoom entre 100 e 160 com --grupo.')
     if len(args.foto)>8:p.error('Use até oito referências da mesma pessoa.')
     try:
-        args.visual=Estilo(args.estilo,args.tamanho,args.altura,args.fonte_legenda,args.cor_destaque)
+        if not args.perfil:args.visual=Estilo(args.estilo,args.tamanho,args.altura,args.fonte_legenda,args.cor_destaque)
     except (OSError,ValueError,ImportError) as e:p.error(str(e))
     ref=None
     if args.foto:
@@ -208,6 +211,7 @@ def main():
                 except Exception as exc:
                     log('Falha ao exportar um corte.',type(exc).__name__)
         if len(jobs)>5: raise RuntimeError('Fila de renderização cheia. Reduza a resolução da entrada.')
+    vistos=[]
     def export(tmp,spans,begin,end,selected,dest,choice):
         try:
             folder=Path(tmp.name)
@@ -224,9 +228,14 @@ def main():
                 if not result['passou']:
                     log('Fora da seleção visual •',result['motivo']);return False
                 center=result['centro']
+            from curadoria import passa,repetido
+            if not passa(texto(selected),end-begin,args.perfil) or repetido(texto(selected),vistos):
+                log('Fora do filtro ou repetido')
+                return False
             render(folder,join(spans),begin-spans[0][1],end-begin,[[x-begin,y-begin,t] for x,y,t in selected],dest,center,args.encurtar,follow=ref is None,
-                   estilo=args.visual,positions=positions,vertical=vertical,zoom=args.zoom)
-            meta=indexar(dest,(args.pessoa+" • conferir voz • " if ref else "")+label,begin,choice[2],args.demonstracao,choice[3:])
+                   estilo=args.visual,positions=positions,vertical=vertical,zoom=args.zoom,perfil=args.perfil)
+            from montagem import publicar_local
+            meta=publicar_local(dest,(args.pessoa+" • conferir voz • " if ref else "")+label,begin,choice[2],args.demonstracao,choice[3:],args.perfil)
             log('Para revisar',dest.name,choice[2],round(begin,2),round(end,2),'•',sum(meta['scores']),'/ 100')
         finally:
             tmp.cleanup()
@@ -266,7 +275,7 @@ def main():
                 with (out/'janelas.jsonl').open('a') as f: print(json.dumps(words,ensure_ascii=False),file=f)
                 w=[x for x in words if x[0]>used and (final or x[1]<=now-1)]
                 choice=choose(w,now+(1 if final else 0),args.editor)
-                if choice:
+                if choice and total<args.perfil.get("quantidade",9999):
                     i,j,why=choice[:3]
                     selected=w[i:j+1]
                     begin=max(0,selected[0][0]-.18)

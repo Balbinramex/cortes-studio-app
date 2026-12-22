@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cortes Studio · Mesa de edição</title>
+<style>
+*{box-sizing:border-box}body{background:#121315;color:#f3f1ee;margin:auto;max-width:1550px;padding:2vw;font:15px/1.5 system-ui}
+header,nav,.row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}header{justify-content:space-between;margin-bottom:20px}
+b,h2{letter-spacing:-.03em}header b{font-size:23px}em{color:#ff9960;font-style:normal}h2{font-size:21px;margin:4px 0 14px}
+button,select,textarea,input{font:inherit;background:#2b2e32;color:inherit;border:1px solid #414449;border-radius:9px;padding:9px 12px;max-width:100%}
+input:not([type=checkbox]),textarea{display:block;width:100%;background:#17181b}input[type=color]{height:45px}
+button{cursor:pointer;font-weight:550}button:hover,button.on{background:#414449;border-color:#ff9960}
+button.primary{background:#ff9356;color:#211710;border-color:transparent}button.primary:hover{background:#ffb88e}
+label,small,summary,p{color:#b5bac2}label{display:block;margin:8px 0}label select{display:block;width:100%}summary{cursor:pointer;padding:12px 0}
+section[hidden]{display:none}.box{background:#1d1f22;border:1px solid #303338;padding:18px;border-radius:16px;min-width:0}
+.grid,.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}.grid{grid-template-columns:minmax(240px,1fr) minmax(240px,1fr) 1.4fr;align-items:start}
+#list{max-height:60vh;overflow:auto;margin-top:15px}#list button{display:block;width:100%;text-align:left;margin:6px 0}
+video{display:block;width:100%;max-height:65vh;border-radius:10px;background:black}textarea{margin:10px 0;resize:vertical}
+#words button{padding:3px 5px;font-weight:400;margin:2px}button.cut{color:#ff9960;text-decoration:line-through}
+#status,output{white-space:pre-wrap;overflow-wrap:anywhere;display:block;color:#85dbbb;margin:12px 0}
+#status{position:sticky;top:0;background:#121315;z-index:5;padding:5px 0}input[type=checkbox]{accent-color:#ff9956}
+section{margin-top:10px}#review{overflow-wrap:anywhere}details{border-top:1px solid #393c41;margin-top:12px}
+@media(max-width:940px){.grid,.pair{grid-template-columns:1fr}#list{max-height:220px}video{height:48vh}}
+</style>
+<header><b><em>◩</em> Cortes Studio</b><nav id="nav"><button data-tab="fila">Fila</button><button data-tab="perfil">Perfis</button><button data-tab="fluxo">Lives e entrega</button></nav><button id="exit">Encerrar painel</button></header>
+<div id="status" role="status">Abrindo biblioteca…</div>
+<section class="grid" id="fila">
+<div class="box"><h2>Seleção <em id="total"></em></h2>
+<input id="busca" type="search" placeholder="Buscar tema ou frase" aria-label="Buscar">
+<div class="row"><select id="etapa"><option value="">Todas as etapas</option><option value="0">Em revisão</option><option value="1">Aprovados</option><option value="2">Arquivados</option></select><select id="marca"></select></div>
+<div class="pair"><label>Mínimo (s)<input id="de" type="number" min="0" value="0"></label><label>Máximo (s)<input id="ate" type="number" min="1" placeholder="Livre"></label></div>
+<div class="row"><select id="limite"><option value="999999">Todos</option><option value="10">Top 10</option><option value="5">Top 5</option></select><label><input type="checkbox" id="unicos" checked> Ocultar similares</label></div>
+<div id="list"></div></div>
+<div class="box"><video id="player" controls playsinline preload="metadata"></video><p id="detalhe">Gere um corte no aplicativo para começar.</p><small>Nota editorial de 0 a 100. Confira o contexto e quem está falando.</small></div>
+<div class="box" id="review" hidden><h2 id="titulo"></h2><p id="fala"></p>
+<label>Texto para publicação<textarea rows="5" id="post"></textarea></label>
+<div class="row"><button class="primary" data-stage="1">Aprovar</button><button data-stage="0">Salvar na fila</button><button data-stage="2">Arquivar</button><button id="copiar">Copiar texto</button></div>
+<details><summary>Editar pela transcrição</summary><p>Marque as palavras a remover. Revise as sugestões antes de criar outra versão.</p>
+<div class="row"><button id="sugerir">Marcar vícios de fala</button><button id="reset">Desfazer seleção</button></div>
+<div id="words"></div><button class="primary" id="editar">Criar versão</button></details>
+<details open><summary>Exportar</summary><div class="row"><select id="formato"><option>9:16</option><option>4:5</option><option>1:1</option><option>16:9</option></select><button id="exportar">Salvar MP4</button><button id="projeto">Projeto CapCut</button></div></details>
+<details class="public"><summary>Revisar no celular</summary><p>Use Wi-Fi privado. Quem tiver o link pode ver e aprovar este vídeo por 10 minutos. A conexão local é HTTP sem criptografia.</p>
+<button id="celular">Gerar link</button> <button id="revogar">Revogar</button><output id="link"></output></details></div>
+</section>
+<section id="perfil" hidden class="box">
+<h2>Perfis deste computador</h2><div class="row"><select id="perfis"></select><button id="ativar">Usar nas próximas gerações</button><button id="excluir">Excluir</button></div>
+<p>Escolha “Sem perfil” e ative para voltar aos controles da janela principal. Use caminhos completos de arquivos locais.</p>
+<form id="form"><div class="pair"><div id="estilo"></div><div id="filtros"></div></div><button class="primary">Salvar e ativar</button></form></section>
+<section id="fluxo" class="pair" hidden><div class="box"><h2>Monitorar YouTube</h2>
+<p>Um canal ou link por linha. Captura uma transmissão por vez com o painel aberto. Use só conteúdo autorizado.</p>
+<textarea id="canais" placeholder="https://www.youtube.com/@canal"></textarea>
+<button id="iniciar" class="primary">Monitorar</button> <button id="parar">Parar</button> <button id="avisos">Ativar avisos</button><output id="evento"></output>
+<h2>Duas câmeras</h2><p>Arquivos sincronizados desde o início, com um microfone isolado por pessoa. A câmera acompanha o áudio mais forte.</p>
+<label>Câmera A<input id="camA"></label><label>Câmera B<input id="camB"></label><button id="multicam">Criar montagem</button></div>
+<div class="box"><div class="public"><h2>Entrega de aprovados</h2><label>Pasta sincronizada do Google Drive<input id="drive"></label>
+<button id="sync">Ativar cópia</button> <button id="off">Desativar</button><output id="entrega"></output></div>
+<h2>Este computador</h2><button id="diag">Executar diagnóstico</button> <button class="public" id="modelo">Baixar modelo de voz</button><output id="relatorio"></output></div></section>
+<script>
+const $=id=>document.getElementById(id),txt=(id,v)=>$(id).textContent=v,val=id=>$(id).value
+const tipos=['','Gancho','Contraponto','História','Impacto','Prática','Reflexão']
+let atual='',dados={},cortes=[],anteriores=null,marcados=new Set,trans=null,encerrado=false
+function tab(id){
+ document.querySelectorAll('section').forEach(x=>x.hidden=x.id!==id)
+ document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x.dataset.tab===id))
+}
+$('nav').onclick=e=>{if(e.target.dataset.tab)tab(e.target.dataset.tab)}
+tab('fila')
+async function chamar(d){
+ txt('status','Processando…')
+ const r=await fetch('acao',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)})
+ if(!r.ok)throw Error('Reabra o painel pelo aplicativo.')
+ const v=await r.json()
+ if(v.erro)throw Error(v.erro)
+ txt('status',typeof v.valor==='string'?v.valor:'Pronto')
+ return v.valor
+}
+window.addEventListener('unhandledrejection',e=>txt('status',e.reason.message))
+function listar(){
+ const norm=t=>t.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'')
+ const itens=cortes.filter(m=>(!$('unicos').checked||!m.repetido)&&(!val('etapa')||+val('etapa')===m.etapa)&&
+ (!val('marca')||m.marcas.includes(val('marca')))&&m.tempo>=+val('de')&&(!val('ate')||m.tempo<=+val('ate'))&&
+ norm([m.titulo,m.fala,m.origem,m.perfil].join(' ')).includes(norm(val('busca')))).sort((a,b)=>b.nota-a.nota).slice(0,+val('limite'))
+ txt('total',itens.length)
+ let y=$('list').scrollTop
+ $('list').replaceChildren()
+ for(const m of itens){
+  let b=document.createElement('button'),n=document.createElement('em')
+  b.classList.toggle('on',m.id===atual);n.textContent=m.nota+' · '+m.tempo+' s · '+['Fila','Aprovado','Arquivo'][m.etapa]
+  b.append(n,document.createElement('br'),m.titulo)
+  b.onclick=()=>selecionar(m);$('list').append(b)
+ }
+ $('list').scrollTop=y
+ if(!atual&&itens.length)selecionar(itens[0])
+ if(!itens.length)txt('list',cortes.length?'Nenhum corte com estes filtros.':'Aguardando o primeiro corte.')
+}
+function selecionar(m){
+ if(atual===m.id)return
+ atual=m.id;$('review').hidden=false;$('player').src='video/'+encodeURIComponent(m.id)
+ txt('titulo',m.titulo);txt('fala',m.fala);$('post').value=m.post
+ txt('detalhe',[m.origem,Math.round(m.inicio)+' s',m.marcas.join(' · '),m.perfil,m.voz].filter(Boolean).join(' • '))
+ marcados.clear();trans=null;txt('words','');listar()
+ if($('words').parentElement.open)carregar()
+}
+async function carregar(){
+ let id=atual,w=await chamar({acao:'palavras',id})
+ if(atual===id){trans=w;mostrar()}
+}
+function mostrar(){
+ txt('words','')
+ trans?.words.forEach(([a,b,s],i)=>{
+  let e=document.createElement('button');e.textContent=s;e.title=a+' s'
+  e.classList.toggle('cut',marcados.has(i))
+  e.onclick=()=>{if(marcados.has(i))marcados.delete(i);else marcados.add(i);e.classList.toggle('cut');$('player').currentTime=Math.max(0,a-.2)}
+  $('words').append(e)
+ })
+}
+$('words').parentElement.ontoggle=e=>{if(e.target.open&&!trans)carregar()}
+$('sugerir').onclick=()=>{trans?.vicios.forEach(x=>marcados.add(x));mostrar()}
+$('reset').onclick=()=>{marcados.clear();mostrar()}
+$('copiar').onclick=async()=>{await navigator.clipboard.writeText(val('post'));txt('status','Texto copiado')}
+for(let b of document.querySelectorAll('[data-stage]'))b.onclick=async()=>{
+ await chamar({acao:'revisar',id:atual,etapa:+b.dataset.stage,post:val('post')});await atualizar()
+}
+for(let id of ['de','ate','busca','marca','etapa','unicos','limite'])$(id).oninput=listar
+for(let m of tipos)$('marca').add(new Option(m||'Todos os tipos',m))
+for(let acao of ['editar','exportar','projeto','celular','revogar','iniciar','parar','multicam'])$(acao).onclick=async()=>{
+ if(acao==='editar'&&!marcados.size)return txt('status','Marque palavras para retirar.')
+ const r=await chamar({acao,id:atual,indices:[...marcados],formato:val('formato'),canais:val('canais'),a:val('camA'),b:val('camB')})
+ if(acao==='celular'||acao==='revogar')txt('link',r)
+ await atualizar()
+}
+$('exit').onclick=async()=>{await chamar({acao:'fechar'});encerrado=true;$('player').pause();document.body.textContent='Painel encerrado. Você pode fechar esta aba.'}
+$('modelo').onclick=()=>chamar({acao:'modelo'})
+$('diag').onclick=async()=>txt('relatorio',await chamar({acao:'diagnostico'}))
+$('avisos').onclick=async()=>txt('status','Notification'in window&&await Notification.requestPermission()==='granted'?'Avisos ativados':'Avisos indisponíveis')
+const campos={nome:['Nome do perfil',''],estilo:['Legenda',['studio','limpo','impacto']],cor:['Destaque Studio','#267cff'],fonte:['Fonte TTF ou OTF',''],logo:['Logo PNG',''],tamanho:['Tamanho (%)',100],altura:['Altura (px)',1360],fotos:['Fotos, uma por linha',''],voz:['Referência de voz opcional',''],grupo:['Priorizar em grupo',false],zoom:['Zoom (%)',100],
+tema:['Palavras do tema',''],tipo:['Tipo de fala',tipos],tom:['Tom do post',['Conversacional','Direto','Didático']],minimo:['Duração mínima (s)',15],maximo:['Duração máxima (s)',60],quantidade:['Limite por gravação',10],pulso:['Zoom em trechos de impacto',false],palavra:['Uma palavra por vez',false],apoio:['Imagem de apoio do banco local',false],correcao:['Contraste e saturação',false],audio:['Reduzir ruído e nivelar volume',false],economico:['Codificação econômica',false]}
+function preencher(p={}){
+ let lado='estilo'
+ for(let [k,[rotulo,padrao]] of Object.entries(campos)){
+  if(k==='tema')lado='filtros'
+  let id='p_'+k,e=$(id)
+  if(!e){
+   let l=document.createElement('label')
+   e=document.createElement(Array.isArray(padrao)?'select':k==='fotos'?'textarea':'input');e.id=id
+   if(Array.isArray(padrao))for(let x of padrao)e.add(new Option(x||'Todos',x))
+   else if(e.tagName==='INPUT')e.type=typeof padrao==='boolean'?'checkbox':typeof padrao==='number'?'number':k==='cor'?'color':'text'
+   l.append(rotulo,e);$(lado).append(l)
+  }
+  if(e.type==='checkbox')e.checked=!!p[k]
+  else e.value=k==='fotos'?(p.fotos||[]).join('\n'):p[k]??(Array.isArray(padrao)?padrao[0]:padrao)
+ }
+}
+function configurar(){
+ $('perfis').replaceChildren(new Option('Sem perfil',''))
+ for(let n of Object.keys(dados.perfis||{}))$('perfis').add(new Option(n,n))
+ $('perfis').value=dados.ativo||'';$('perfis').onchange();$('drive').value=dados.drive||''
+}
+$('perfis').onchange=()=>preencher(dados.perfis?.[val('perfis')]||{})
+async function salvar(d){await chamar({acao:'preferencias',...d});await atualizar();configurar()}
+$('form').onsubmit=e=>{
+ e.preventDefault()
+ let perfil={}
+ for(let k of Object.keys(campos)){
+  let f=$('p_'+k)
+  perfil[k]=k==='fotos'?f.value.split('\n'):f.type==='checkbox'?f.checked:f.type==='number'?+f.value:f.value
+ }
+ salvar({perfil})
+}
+$('ativar').onclick=()=>salvar({ativo:val('perfis')})
+$('excluir').onclick=()=>{if(val('perfis')&&confirm('Excluir este perfil?'))salvar({excluir:val('perfis')})}
+$('sync').onclick=()=>{if(val('drive')&&confirm('Copiar todos os aprovados atuais e futuros para essa pasta? Pessoas com acesso poderão vê-los.'))salvar({drive:val('drive')})}
+$('off').onclick=()=>salvar({drive:''})
+async function atualizar(){
+ let r=await (await fetch('estado')).json()
+ dados=r.cfg;cortes=r.itens
+ if(!anteriores){configurar();txt('status','Pronto')}
+ else if(cortes.some(m=>!anteriores.has(m.id))&&'Notification'in window&&Notification.permission==='granted')new Notification('Cortes Studio',{body:'Novo corte para revisão.'})
+ anteriores=new Set(cortes.map(m=>m.id))
+ txt('evento',r.evento);txt('entrega',r.sincronizacao)
+ $('iniciar').disabled=r.monitorando;$('parar').disabled=!r.monitorando
+ listar()
+}
+async function ciclo(){
+ if(encerrado)return
+ try{await atualizar()}catch(e){if(!encerrado)txt('status','Sem conexão. Reabra o painel pelo app.')}
+ if(!encerrado)setTimeout(ciclo,5000)
+}
+ciclo()
+</script>
+<!--extensao-->
+</html>

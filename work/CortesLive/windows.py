@@ -100,7 +100,7 @@ def iniciar(raiz=RAIZ, teste=False):
 
     raiz.mkdir(parents=True, exist_ok=True)
     tela = tk.Tk()
-    tela.title('Cortes Studio 0.8.1')
+    tela.title('Cortes Studio 0.9.0')
     tela.geometry('990x670')
     tela.minsize(850,590)
     estilo = ttk.Style(tela)
@@ -140,6 +140,7 @@ def iniciar(raiz=RAIZ, teste=False):
         (raiz/'.tutorial080').touch()
     topo=linha()
     ttk.Label(topo,text='Cortes Studio',font=('Segoe UI',19,'bold')).pack(side='left',padx=(0,18))
+    botao(topo,'Painel',lambda:sp.Popen([sys.executable,'-B','-X','utf8',str(MOTOR.with_name('painel.py')),str(raiz)]))
     botao(topo,'Tutorial',ajuda)
     botao(topo,'Abrir pasta',lambda:os.startfile(str(raiz)))
     desativado = raiz/'.sem-atualizacao-automatica'

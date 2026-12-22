@@ -66,7 +66,7 @@ def captions(words,duration,estilo=Estilo()):
             style+=rf'{{\1c&H{letra}&}}'
         add(1,a,b,style+txt)
     return ''.join(lines)
-def render(folder,source,start,duration,words,dest,center=.5,shorten=False,follow=True, *, estilo=Estilo(), positions=None, vertical=None, zoom=100):
+def render(folder,source,start,duration,words,dest,center=.5,shorten=False,follow=True, *, estilo=Estilo(), positions=None, vertical=None, zoom=100, perfil=None):
     ass=captions(words,duration,estilo)
     fontes=copiar_fonte(estilo.fonte,folder)
     (folder/'fala.ass').write_text(ass)
@@ -91,6 +91,8 @@ def render(folder,source,start,duration,words,dest,center=.5,shorten=False,follo
         pan='sendcmd=f=follow.cmd,'
     scale=zoom/100
     vf=f"fps=30,{pan}crop=w='trunc(min(iw,ih*9/16)/{scale}/2)*2':h='trunc(min(ih,iw*16/9)/{scale}/2)*2':x='clip(iw*({center})-ow/2,0,iw-ow)':y=0,scale=1080:1920:flags=bicubic,setsar=1,ass=fala.ass{fontes}"
+    if perfil is not None:
+        vf=vf.split(',ass=fala.ass')[0]
     jumps=[(x[1]+.42,y[0]-.44) for x,y in zip(words,words[1:]) if shorten and y[0]-x[1]>2.6]
     keep='*'.join(f'not(between(t,{a:.3f},{b:.3f}))' for a,b in jumps)
     video_jump=f",select='{keep}',setpts=N/30/TB" if jumps else ''
@@ -102,7 +104,7 @@ def render(folder,source,start,duration,words,dest,center=.5,shorten=False,follo
     sp.run([FF,'-v','error','-nostdin','-y',*seek,'-i',source,
             '-map','0:v:0','-map','0:a:0','-vf',f'trim=start={start}:duration={duration},setpts=PTS-STARTPTS,{vf}{video_jump}',
             '-af',f'atrim=start={start}:duration={duration},asetpts=PTS-STARTPTS,afade=in:d=0.04,afade=out:st={max(0,duration-.09)}:d=0.08{audio_jump}',
-            '-c:v','libx264','-threads','3','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart','processando.mp4'],cwd=folder,check=True)
+            '-c:v','libx264','-threads','2' if os.getenv('CORTES_ECO') else '3','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart','processando.mp4'],cwd=folder,check=True)
     if jumps:
         def shift(t):
             return t-sum(max(0,min(b,t)-a) for a,b in jumps)
@@ -112,4 +114,9 @@ def render(folder,source,start,duration,words,dest,center=.5,shorten=False,follo
         copiar_fonte(estilo.fonte,dest.parent)
     dest.with_suffix('.ass').write_text(ass)
     dest.with_suffix('.json').write_text(json.dumps(words,ensure_ascii=False,indent=1))
-    shutil.move(folder/'processando.mp4',dest.with_suffix('.mp4'))
+    if perfil is None:
+        shutil.move(folder/'processando.mp4',dest.with_suffix('.mp4'))
+    else:
+        from montagem import finalizar
+        shutil.move(folder/'processando.mp4',dest.with_suffix('.base.mp4'))
+        finalizar(dest.parent.parent.parent,dest,estilo,perfil)
