@@ -91,6 +91,8 @@ def processar(paths,ref,args,out,log,check,listen,choose,merge):
             print(json.dumps(dict(arquivo=arq.name,estado=estado,**info),ensure_ascii=False),file=f)
         log(estado)
     perfil=getattr(args,"perfil",{})
+    gatilhos=getattr(args,'gatilhos',{})
+    por_lista=bool(perfil or gatilhos)
     for ix,path in enumerate(paths,1):
         check()
         log('Vídeo',ix,'de',len(paths),'·',path.name[:65])
@@ -132,16 +134,20 @@ def processar(paths,ref,args,out,log,check,listen,choose,merge):
                         check()
                         words=merge(words,nw,a+2) if words else nw
                         words=[row for row in words if row[0]>=prev and row[1]<=b+.2 and row[0]>=lo]
-                        with (out/'janelas.jsonl').open('a') as f:print(json.dumps(dict(arquivo=path.name,palavras=nw if perfil else words),ensure_ascii=False),file=f)
-                        if perfil and b<hi:
+                        with (out/'janelas.jsonl').open('a') as f:print(json.dumps(dict(arquivo=path.name,palavras=nw if por_lista else words),ensure_ascii=False),file=f)
+                        if por_lista and b<hi:
                             a=b-4
                             continue
-                        if perfil:
+                        if gatilhos:
+                            import palavras
+                            opcoes=palavras.selecionar(words,gatilhos)
+                            registrar(path,'Trechos com palavras-chave',quantidade=len(opcoes))
+                        elif perfil:
                             from curadoria import melhores
                             opcoes=melhores(words,perfil,ok)
                             registrar(path,'Trechos ranqueados',quantidade=len(opcoes))
                         while words and total<perfil.get('quantidade',99999):
-                            if perfil:
+                            if por_lista:
                                 pick=opcoes.pop(0) if opcoes else None
                             else:
                                 pick=selecionar(words,args.editor,choose,ok)
@@ -155,7 +161,9 @@ def processar(paths,ref,args,out,log,check,listen,choose,merge):
                                 start=max(prev,start)
                                 end=min(end,words[j+1][0])
                             result=evidence(start,end)
-                            if not result['passou']:break
+                            if not result['passou']:
+                                if gatilhos:continue
+                                break
                             dest=out/f'corte-{total+1:03}'
                             log('Renderizando',dest.name)
                             cue=[[max(0,x-start),min(end,y)-start,t] for x,y,t in words[i:j+1]]
@@ -179,13 +187,14 @@ def processar(paths,ref,args,out,log,check,listen,choose,merge):
                             registrar(path,'Para revisar '+dest.name,inicio=start,fim=end,avaliacao=result)
                             prev=end
                             check()
-                            if not perfil:words=words[j+1:]
+                            if not por_lista:words=words[j+1:]
                         if b==hi:break
                         a=b-4
                         words=[row for row in words if row[0]>b-65]
-            if total==count: registrar(path,'Sem frase concluída com os critérios escolhidos')
+            if total==count: registrar(path,'Sem ocorrência que atenda aos filtros' if gatilhos else 'Sem frase concluída com os critérios escolhidos')
         except (sp.SubprocessError,OSError,ValueError,RuntimeError,KeyError) as e:
             errors+=1
             registrar(path,'Falha neste arquivo • '+type(e).__name__)
     log(total,'corte concluído em' if total==1 else 'cortes concluídos em',len(paths),'vídeo' if len(paths)==1 else 'vídeos')
+    if gatilhos and not total and not errors:log('Nenhum trecho encontrado para as palavras-chave e filtros selecionados.')
     if errors: raise SystemExit(f'Falha em {errors} arquivo(s). Consulte a triagem na pasta de cortes.')

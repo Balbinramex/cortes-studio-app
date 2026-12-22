@@ -39,7 +39,7 @@ jobs:
           $raiz = "$env:RUNNER_TEMP\CortesTeste"
           $p = Start-Process .\dist\Cortes-Studio-Windows.exe -Wait -PassThru -ArgumentList "/VERYSILENT /NORESTART /DIR=$raiz"
           if ($p.ExitCode -ne 0) { throw 'Instalador' }
-          Set-Location "$raiz\versao-0.9.1"
+          Set-Location "$raiz\versao-0.9.2"
           if (!(Test-Path .\Cortes-Studio.ico)) { throw 'Ícone ausente' }
           .\Cortes-Studio.cmd --teste
           if ($LASTEXITCODE -ne 0) { throw 'Janela' }
@@ -64,7 +64,7 @@ jobs:
           bash work/app/build-editor.sh
           bash work/app/compile.sh
           bash work/app/Bundle.sh
-          ditto "work/kit091/Cortes Studio.app" "imagem/Cortes Studio.app"
+          ditto "work/kit092/Cortes Studio.app" "imagem/Cortes Studio.app"
           cp Instalar.command README.md imagem/
           chmod +x imagem/Instalar.command
           ln -s /Applications imagem/Aplicativos
@@ -91,9 +91,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -eu
-          if gh release view v0.9.1 >/dev/null 2>&1; then exit 0; fi
+          if gh release view v0.9.2 >/dev/null 2>&1; then exit 0; fi
           sha256sum *.exe > Windows.sha256
-          gh release create v0.9.1 --target "$GITHUB_SHA" --title "Cortes Studio 0.9.1" --notes "Logo laranja original no aplicativo, no painel de edição e no instalador do Windows. Leia o README antes da primeira instalação. Instaladores sem certificado comercial." *.exe Windows.sha256
+          gh release create v0.9.2 --target "$GITHUB_SHA" --title "Cortes Studio 0.9.2" --notes "Busque palavras e frases em gravações, reprises e lives. A fila mostra a expressão que gerou o corte. Leia o README antes da primeira instalação. Instaladores sem certificado comercial." *.exe Windows.sha256
   publicar-mac:
     needs: [mac, release]
     runs-on: ubuntu-latest
@@ -109,7 +109,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -eu
-          tag=$(gh api "repos/$GH_REPO/git/ref/tags/v0.9.1" --jq .object.sha)
+          tag=$(gh api "repos/$GH_REPO/git/ref/tags/v0.9.2" --jq .object.sha)
           if [ "$tag" != "$GITHUB_SHA" ]; then exit 0; fi
           sha256sum *.dmg > Mac.sha256
-          gh release upload v0.9.1 *.dmg Mac.sha256
+          gh release upload v0.9.2 *.dmg Mac.sha256

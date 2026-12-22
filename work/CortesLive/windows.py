@@ -34,7 +34,7 @@ def detector(raiz):
     return destino
 
 
-def argumentos(fonte, estilo, fotos, grupo, zoom, agora, minutos, encurtar, raiz):
+def argumentos(fonte, estilo, fotos, grupo, zoom, agora, minutos, encurtar, raiz, palavras=''):
     fonte = fonte.strip().strip('"')
     if not fonte:
         raise ValueError('Escolha um vídeo ou cole o link da gravação.')
@@ -69,6 +69,10 @@ def argumentos(fonte, estilo, fotos, grupo, zoom, agora, minutos, encurtar, raiz
         cmd += ['--grupo', '--zoom', str(int(zoom))]
     if encurtar:
         cmd.append('--encurtar')
+    if palavras.strip():
+        from palavras import preparar
+        preparar(palavras)
+        cmd.append('--palavras='+palavras.strip())
     return cmd
 
 
@@ -100,7 +104,7 @@ def iniciar(raiz=RAIZ, teste=False):
 
     raiz.mkdir(parents=True, exist_ok=True)
     tela = tk.Tk()
-    tela.title('Cortes Studio 0.9.1')
+    tela.title('Cortes Studio 0.9.2')
     from base64 import b64decode
     from io import BytesIO
     # O atualizador das versões anteriores trata todos os arquivos como texto.
@@ -142,7 +146,8 @@ def iniciar(raiz=RAIZ, teste=False):
             '1. Abra um vídeo com uma fala completa ou cole um link do YouTube. Para testar uma gravação, use 2 minutos.\n\n'
             '2. Deixe Pessoa sem foto para seguir o rosto em cena. Para priorizar alguém, use fotos com um único rosto.\n\n'
             '3. Em Studio, clique em Destaque para trocar a cor. Se quiser, importe sua fonte TTF ou OTF.\n\n'
-            '4. Clique em Gerar cortes. A primeira execução baixa os modelos. Dê dois cliques em um corte para conferir voz e legenda. Aprovar salva uma cópia em Aprovados.',
+            '4. Para buscar falas específicas, preencha Palavras-chave (exemplo: liderança, ponto de virada). Deixe vazio para a seleção automática.\n\n'
+            '5. Clique em Gerar cortes. A primeira execução baixa os modelos. Dê dois cliques em um corte para conferir voz e legenda. Aprovar salva uma cópia em Aprovados.',
             parent=tela)
         (raiz/'.tutorial080').touch()
     topo=linha()
@@ -214,6 +219,7 @@ def iniciar(raiz=RAIZ, teste=False):
     ver_btn=botao(topo,'Verificar atualizações',lambda:buscar(True))
     ttk.Checkbutton(topo,text='Verificar ao abrir',variable=automatico,command=configurar).pack(side='left')
     fonte=tk.StringVar()
+    palavras=tk.StringVar()
     agora,grupo,seguir,encurtar=[tk.BooleanVar(value=v) for v in (False,True,True,False)]
     minutos,zoom,tamanho,altura=[tk.StringVar(value=v) for v in ('2','100','100','1250')]
     preset=tk.StringVar(value='Studio')
@@ -270,6 +276,11 @@ def iniciar(raiz=RAIZ, teste=False):
     ttk.Entry(f,textvariable=fonte).pack(side='left',fill='x',expand=True)
     campo(f,'Minutos',minutos)
     opcao(f,'Ao vivo agora',agora)
+    f=linha()
+    ttk.Label(f,text='Palavras-chave (opcional)').pack(side='left',padx=5)
+    busca=ttk.Entry(f,textvariable=palavras)
+    busca.pack(side='left',fill='x',expand=True)
+    ttk.Label(f,text='Separe por vírgulas · 12 s antes e 20 s depois').pack(side='left',padx=5)
     f=linha()
     pessoa=botao(f,'Pessoa',referencias)
     botao(f,'Remover fotos',limpar)
@@ -331,7 +342,9 @@ def iniciar(raiz=RAIZ, teste=False):
             id_=str(base)
             if id_ in dados:continue
             dados[id_]=(base,meta)
-            lista.insert('','end',iid=id_,values=(f"{meta['duration']:.1f} s",sum(meta['scores']),meta['title']))
+            metodo=meta.get('method','')
+            titulo=metodo+' · '+meta['title'] if metodo.startswith('Palavra-chave') else meta['title']
+            lista.insert('','end',iid=id_,values=(f"{meta['duration']:.1f} s",sum(meta['scores']),titulo))
         if dados and not selecionado():
             id_=next(iter(dados))
             lista.focus(id_)
@@ -380,7 +393,7 @@ def iniciar(raiz=RAIZ, teste=False):
         if ocupado:return
         try:
             escolha=Estilo(preset.get().lower(),int(tamanho.get()),int(altura.get()),tipografia,cor)
-            cmd=argumentos(fonte.get(),escolha,fotos,grupo.get(),zoom.get(),agora.get(),minutos.get(),encurtar.get(),raiz)
+            cmd=argumentos(fonte.get(),escolha,fotos,grupo.get(),zoom.get(),agora.get(),minutos.get(),encurtar.get(),raiz,palavras.get())
             if not all(shutil.which(k) for k in ('ffmpeg','ffprobe')):
                 raise ValueError('Instale FFmpeg e ffprobe pelo guia e reabra o aplicativo.')
         except (OSError,ValueError) as e:return messagebox.showerror('Confira os ajustes',str(e))
@@ -388,6 +401,7 @@ def iniciar(raiz=RAIZ, teste=False):
         parando=False
         gerar.configure(state='disabled')
         parar_btn.configure(state='normal')
+        busca.configure(state='disabled')
         status.set('Iniciando…')
         Thread(target=trabalhar,args=(cmd,bool(fotos) or seguir.get()),daemon=True).start()
     def enviar_parada():
@@ -410,6 +424,7 @@ def iniciar(raiz=RAIZ, teste=False):
                 ocupado=False
                 gerar.configure(state='normal')
                 parar_btn.configure(state='disabled')
+                busca.configure(state='normal')
                 if parando:status.set('Captura interrompida.')
                 atualizar()
             else:

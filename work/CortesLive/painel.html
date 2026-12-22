@@ -48,6 +48,8 @@ section{margin-top:10px}#review{overflow-wrap:anywhere}details{border-top:1px so
 <section id="fluxo" class="pair" hidden><div class="box"><h2>Monitorar YouTube</h2>
 <p>Um canal ou link por linha. Captura uma transmissão por vez com o painel aberto. Use só conteúdo autorizado.</p>
 <textarea id="canais" placeholder="https://www.youtube.com/@canal"></textarea>
+<label>Palavras-chave da live (opcional)<input id="termosLive" placeholder="liderança, ponto de virada"></label>
+<p>Separe por vírgulas. Para mudar a busca, pare e reinicie o monitoramento.</p>
 <button id="iniciar" class="primary">Monitorar</button> <button id="parar">Parar</button> <button id="avisos">Ativar avisos</button><output id="evento"></output>
 <h2>Duas câmeras</h2><p>Arquivos sincronizados desde o início, com um microfone isolado por pessoa. A câmera acompanha o áudio mais forte.</p>
 <label>Câmera A<input id="camA"></label><label>Câmera B<input id="camB"></label><button id="multicam">Criar montagem</button></div>
@@ -96,7 +98,7 @@ function selecionar(m){
  if(atual===m.id)return
  atual=m.id;$('review').hidden=false;$('player').src='video/'+encodeURIComponent(m.id)
  txt('titulo',m.titulo);txt('fala',m.fala);$('post').value=m.post
- txt('detalhe',[m.origem,Math.round(m.inicio)+' s',m.marcas.join(' · '),m.perfil,m.voz].filter(Boolean).join(' • '))
+ txt('detalhe',[m.origem,Math.round(m.inicio)+' s',m.marcas.join(' · '),m.metodo,m.perfil,m.voz].filter(Boolean).join(' • '))
  marcados.clear();trans=null;txt('words','');listar()
  if($('words').parentElement.open)carregar()
 }
@@ -124,7 +126,7 @@ for(let id of ['de','ate','busca','marca','etapa','unicos','limite'])$(id).oninp
 for(let m of tipos)$('marca').add(new Option(m||'Todos os tipos',m))
 for(let acao of ['editar','exportar','projeto','celular','revogar','iniciar','parar','multicam'])$(acao).onclick=async()=>{
  if(acao==='editar'&&!marcados.size)return txt('status','Marque palavras para retirar.')
- const r=await chamar({acao,id:atual,indices:[...marcados],formato:val('formato'),canais:val('canais'),a:val('camA'),b:val('camB')})
+ const r=await chamar({acao,id:atual,indices:[...marcados],formato:val('formato'),canais:val('canais'),palavras:val('termosLive'),a:val('camA'),b:val('camB')})
  if(acao==='celular'||acao==='revogar')txt('link',r)
  await atualizar()
 }

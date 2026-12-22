@@ -45,6 +45,7 @@ private let profiles:[URL] = {
         do {try fm.createDirectory(at:workspace,withIntermediateDirectories:true); try p.run()}
         catch {status="Não consegui iniciar o painel. Verifique o ambiente Python."}
     }
+    @Published var palavras = ""
     @Published var tutorial = !UserDefaults.standard.bool(forKey:"tutorial080")
     @Published var options=false
     @Published var showStyle=false
@@ -219,6 +220,8 @@ private let profiles:[URL] = {
             status="Fonte indisponível. Abra Estilo para substituir ou remover.";return
         }
         args+=visual.argumentos
+        let termos=palavras.trimmingCharacters(in:.whitespacesAndNewlines)
+        if !termos.isEmpty {args.append("--palavras="+termos)}
         if !photos.isEmpty {
             if groupFocus {args+=["--grupo","--zoom",String(zoom)]}
             guard photos.allSatisfy({fm.isReadableFile(atPath:$0.path)}) else {status="Foto indisponível. Escolha novamente a referência.";return}
@@ -257,6 +260,8 @@ private let profiles:[URL] = {
                 if self.issue {
                     let reason=self.logs.last ?? ""
                     self.status=self.logs.contains(where:{$0.contains("Falha de rede")}) ? "Sem acesso à plataforma. Verifique a rede ou abra uma gravação." : (reason.isEmpty || reason.contains("Error") ? "Não foi possível processar a fonte. Consulte o registro.":String(reason.prefix(90)))
+                } else if count==0 && !termos.isEmpty && !self.stopping {
+                    self.status="Nenhum trecho com essas palavras e filtros."
                 } else {self.status=(self.stopping ? "Interrompido":"Concluído")+"  ·  "+String(count)+(count==1 ? " novo corte":" novos cortes")}
                 self.stopping=false; self.process=nil
             }
@@ -330,7 +335,7 @@ struct Screen:View {
         VStack(spacing:14){
             HStack(spacing:10) {
                 Image(nsImage:NSApplication.shared.applicationIconImage).resizable().scaledToFit().frame(width:38,height:38).accessibilityHidden(true)
-                Text("Cortes Studio 0.9.1").font(.system(size:20,weight:.bold,design:.rounded)).tracking(-0.6)
+                Text("Cortes Studio 0.9.2").font(.system(size:20,weight:.bold,design:.rounded)).tracking(-0.6)
                 Rectangle().fill(hairlineColor).frame(width:1,height:20).padding(.horizontal,9)
                 Circle().fill(s.issue ? .yellow : s.active ? mint:muted).frame(width:7,height:7)
                 Text(s.status).font(.system(size:12,weight:.medium)).foregroundStyle(s.issue ? .yellow:muted).lineLimit(1).help(s.status)
@@ -375,7 +380,18 @@ struct Screen:View {
                     Button{begin()}label:{Label(s.actionName,systemImage:s.isLocal ? "scissors":s.isReplay ? "backward.end.fill":"dot.radiowaves.left.and.right")}.buttonStyle(Pill(fill:accent,ink:.black,height:42)).disabled(s.preparando)
                 }
             }
-        }.padding(.horizontal,22).padding(.vertical,16)
+            HStack(spacing:10){
+                Label("Palavras-chave",systemImage:"text.magnifyingglass").foregroundStyle(accent)
+                TextField("Opcional. Exemplo: liderança, ponto de virada",text:$s.palavras)
+                    .textFieldStyle(.plain).disabled(s.active).onSubmit{begin()}
+                if !s.palavras.isEmpty && !s.active {
+                    Button{s.palavras=""}label:{Image(systemName:"xmark.circle.fill")}.buttonStyle(.plain).help("Voltar à seleção automática")
+                }
+                Text("Separe por vírgulas  ·  12 s antes e 20 s depois").font(.caption).foregroundStyle(muted)
+            }.font(.system(size:13)).padding(.horizontal,14).frame(height:34)
+                .background(.black.opacity(0.28),in:RoundedRectangle(cornerRadius:9))
+                .help("Preencha para gerar só os trechos em que uma das expressões for reconhecida.")
+        }.padding(.horizontal,22).padding(.vertical,12)
     }
     func begin(){
         if s.active || s.preparando {return}
@@ -671,6 +687,7 @@ struct Tutorial:View {
             Text("Seu primeiro corte").font(.system(size:26,weight:.bold,design:.rounded))
             passo("film","Escolha uma fala","Clique em Vídeos para abrir uma gravação. Para testar um link do YouTube, selecione Do início e Usar 2 min nos ajustes.")
             passo("person.crop.circle","Defina o foco","Em Pessoa, escolha fotos de quem vai aparecer. Deixe sem foto para acompanhar o rosto em cena.")
+            passo("text.magnifyingglass","Busque uma fala","Em Palavras-chave, separe expressões por vírgulas. Deixe vazio para a seleção automática.")
             passo("textformat","Ajuste a legenda","Em Estilo → Studio, clique na cor de Destaque. Você também pode importar uma fonte TTF ou OTF.")
             passo("checkmark.circle","Gere e revise","Clique em Gerar cortes ou Buscar do início. Na Fila, confira a voz e as legendas. Aprovar salva uma cópia em Aprovados.")
             Divider()

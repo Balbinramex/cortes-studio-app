@@ -109,7 +109,7 @@ def filas(raiz):
         rev=ler(base.with_suffix('.review.json'),{})
         post=raiz/'Aprovados'/id_/'Texto.txt'
         yield base,dict(id=id_,titulo=m['title'],fala=fala,nota=min(100,max(0,sum(m['scores']))),partes=m['scores'],tempo=round(m['duration'],1),
-            origem=m['source'],inicio=m.get('offset',0),marcas=marcas(fala),repetido=repetido(fala,vistos),
+            origem=m['source'],metodo=m.get('method',''),inicio=m.get('offset',0),marcas=marcas(fala),repetido=repetido(fala,vistos),
             etapa=rev.get('stage',int(post.is_file())),post=rev.get('copy',post.read_text(encoding='utf8') if post.is_file() else m['copy']),
             limpa=base.with_suffix('.base.mp4').is_file(),perfil=m.get('perfil',''),voz=m.get('voz',''))
 

@@ -131,7 +131,7 @@ class Mesa:
         if self.extra:self.extra.decisao(m,status)
         return 'Aprovado' if status==1 else 'Revisão salva'
 
-    def monitorar(self,canais):
+    def monitorar(self,canais,palavras=''):
         vistos=set()
         while not self.parar.is_set():
             for url in canais:
@@ -148,6 +148,7 @@ class Mesa:
                     else:
                         inicio=['/bin/bash',str(MOTOR/'Iniciar.command')]
                     cmd=inicio+[link,'--saida',str(self.raiz/'Meus Cortes'),'--rotulo','Live • '+id_]
+                    if palavras:cmd.append('--palavras='+palavras)
                     self.evento='Live detectada. Captura em andamento.'
                     with sp.Popen(cmd,env=dict(os.environ,CORTES_STOP_STDIN='1'),stdin=sp.PIPE,stdout=sp.DEVNULL,stderr=sp.DEVNULL) as proc:
                         while proc.poll() is None:
@@ -188,8 +189,11 @@ class Mesa:
             if not 1<=len(urls)<=10:raise ValueError('Informe de 1 a 10 canais.')
             if not self.parar.is_set() or getattr(self,'worker',None) and self.worker.is_alive():
                 raise ValueError('Aguarde o monitor anterior encerrar.')
+            from palavras import preparar
+            termos=d.get('palavras','').strip()
+            preparar(termos)
             self.parar.clear()
-            self.worker=threading.Thread(target=self.monitorar,args=(urls,),daemon=True)
+            self.worker=threading.Thread(target=self.monitorar,args=(urls,termos),daemon=True)
             self.worker.start()
             return 'Monitorando enquanto o painel estiver aberto.'
         if op=='multicam':

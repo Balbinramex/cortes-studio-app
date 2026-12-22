@@ -2,7 +2,7 @@
   <img src="work/CortesLive/Cortes-Studio.svg" alt="Logo do Cortes Studio" width="112" height="112">
 </p>
 
-<h1 align="center">Cortes Studio · 0.9.1</h1>
+<h1 align="center">Cortes Studio · 0.9.2</h1>
 
 Transforme uma gravação ou live em cortes verticais com legendas em português. O app procura falas completas, acompanha o rosto em cena e gera vídeos **1080 × 1920 a 30 fps** para você revisar antes de publicar.
 
@@ -25,9 +25,19 @@ O guia **Seu primeiro corte** abre na primeira execução. Clique em **Tutorial*
 1. Clique em **Vídeos** e escolha um MP4 com áudio. Experimente um minuto de fala em português com uma pergunta e uma resposta completas.
 2. Se houver só um apresentador, deixe **Pessoa** sem fotos. Para priorizar alguém num painel, selecione fotos dessa pessoa e ative o [foco em grupo](#pessoa).
 3. Selecione **Studio** e clique em **Destaque** para trocar o azul. No Mac, abra **Estilo** primeiro. Escolha uma fonte se quiser.
-4. Clique em **Gerar cortes**. Aguarde a transcrição e a exportação. A fila recebe os trechos com uma fala concluída.
+4. Para encontrar uma fala específica, preencha [Palavras-chave](#cortar-por-palavras-chave). Clique em **Gerar cortes** e aguarde a transcrição e a exportação.
 5. Assista a cada sugestão. No Windows, dê dois cliques ou use **Assistir**. No Mac, selecione um corte na fila. Confira o início, a última frase, a voz e a posição do rosto.
 6. Ajuste o texto do post e clique em **Aprovar**. Em **Aprovados**, use o MP4 para publicar. O app não publica por conta própria.
+
+## Cortar por palavras-chave
+
+Antes de iniciar uma captura, importar uma reprise ou gerar cortes de um vídeo, preencha **Palavras-chave**. Por exemplo, digite `liderança, ponto de virada, plano de ação`. Para monitorar canais, use o campo da aba **Painel → Lives e entrega** antes de clicar em **Monitorar**.
+
+- Basta reconhecer uma das expressões. A busca ignora acentos, pontuação e maiúsculas e exige palavras inteiras, na ordem escrita. “Ação” também encontra “ACAO”, mas não “reação”.
+- O app procura incluir cerca de 12 segundos anteriores e 20 posteriores à fala. Ajusta os limites às frases disponíveis e agrupa menções próximas. Ao vivo, aguarde a continuação e o processamento dos blocos. No início e no fim pode haver menos contexto.
+- A busca substitui a escolha automática por tema, tipo, duração e pontuação. Continuam valendo a seleção visual, o estilo e a quantidade do perfil. Confira a expressão no detalhe do corte no Painel e revise quem falou.
+- Se nenhuma expressão for reconhecida, o app não gera sugestões aleatórias. Confira o trecho importado e experimente uma palavra mais curta ou outra forma de dizer a frase. A busca depende da transcrição.
+- Limpe o campo para voltar ao modo automático. Pela linha de comando, acrescente `--palavras "liderança, plano de ação"`.
 
 ## Painel de edição
 
@@ -105,7 +115,7 @@ curl -fL --retry 2 https://huggingface.co/opencv/face_detection_yunet/resolve/ma
 
 ```bash
 bash work/app/build-editor.sh && bash work/app/compile.sh && bash work/app/Bundle.sh
-open work/kit091
+open work/kit092
 ```
 
 Arraste **Cortes Studio.app** para **Aplicativos**. Abra-o e permita acesso a Documentos para salvar os resultados. A assinatura é local. Mantenha a pasta do motor e os modelos no disco.

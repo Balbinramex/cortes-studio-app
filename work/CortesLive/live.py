@@ -142,6 +142,7 @@ def main():
     p.add_argument('--saida',type=Path,default=Path('Revisao'))
     p.add_argument('--encurtar',action='store_true',help='Encurta intervalos longos sem palavras detectadas. Revise o áudio.')
     p.add_argument('--rotulo',default='')
+    p.add_argument('--palavras',default='',help='Palavras ou expressões separadas por vírgulas')
     p.add_argument('--demonstracao',action='store_true')
     p.add_argument('--centro',type=float,default=.5,help='Centro horizontal de 0 a 1')
     p.add_argument('--foto',action='append',type=Path,default=[])
@@ -158,7 +159,10 @@ def main():
     p.add_argument('--reprise',type=int,help='Minutos a partir do início da transmissão (1 a 180)')
     args=p.parse_args()
     from curadoria import preparar
-    try:preparar(args)
+    import palavras
+    try:
+        args.gatilhos=palavras.preparar(args.palavras)
+        preparar(args)
     except (ValueError,OSError) as erro:p.error(str(erro))
     if args.grupo and not args.foto:p.error('O modo de grupo requer uma foto.')
     if not 100<=args.zoom<=160 or (args.zoom!=100 and not args.grupo):
@@ -176,7 +180,7 @@ def main():
     if args.somente_triagem and args.simular:p.error('Use a triagem sem --simular.')
     if args.somente_triagem and not ref:p.error('Selecione ao menos uma foto.')
     if not usar_cpu() and (not args.modelo.is_file() or not shutil.which('whisper-cli')): p.error('Confira o modelo e whisper-cli')
-    if args.editor=='agy' and not shutil.which('agy'): p.error('CLI agy indisponível')
+    if not args.gatilhos and args.editor=='agy' and not shutil.which('agy'): p.error('CLI agy indisponível')
     if not 0<=args.centro<=1: p.error('Centro inválido')
     source=args.fonte if args.fonte.startswith(('https://','http://')) else str(Path(args.fonte).resolve(strict=True))
     out=args.saida.resolve()/(time.strftime('%Y%m%d-%H%M%S')+f'-{os.getpid()}')
@@ -229,7 +233,7 @@ def main():
                     log('Fora da seleção visual •',result['motivo']);return False
                 center=result['centro']
             from curadoria import passa,repetido
-            if not passa(texto(selected),end-begin,args.perfil) or repetido(texto(selected),vistos):
+            if not args.gatilhos and (not passa(texto(selected),end-begin,args.perfil) or repetido(texto(selected),vistos)):
                 log('Fora do filtro ou repetido')
                 return False
             render(folder,join(spans),begin-spans[0][1],end-begin,[[x-begin,y-begin,t] for x,y,t in selected],dest,center,args.encurtar,follow=ref is None,
@@ -262,20 +266,26 @@ def main():
                 nonlocal words,seen,used,total
                 if not parts: return
                 now=parts[-1][2]
-                if now-seen<.4 or (final and now-seen<3 and seen>0): return
-                if final and now<15: return
+                fechar=final and args.gatilhos
+                if not fechar and (now-seen<.4 or (final and now-seen<3 and seen>0)): return
+                if final and now<15 and not fechar: return
                 check_jobs()
-                a=max(0,seen-4)
-                log('Transcrevendo até',round(now,1),'s')
-                new=listen(folder,[x for x in parts if x[2]>a],a,args.modelo.resolve())
-                boundary=max(0,seen-2)
-                words=merge([x for x in words if now-100<x[0]],new,boundary)
-                seen=now
-                log('Transcrito até',round(now,2))
-                with (out/'janelas.jsonl').open('a') as f: print(json.dumps(words,ensure_ascii=False),file=f)
+                if now>seen:
+                    a=max(0,seen-4)
+                    log('Transcrevendo até',round(now,1),'s')
+                    new=listen(folder,[x for x in parts if x[2]>a],a,args.modelo.resolve())
+                    boundary=max(0,seen-2)
+                    words=merge([x for x in words if now-100<x[0]],new,boundary)
+                    seen=now
+                    log('Transcrito até',round(now,2))
+                    with (out/'janelas.jsonl').open('a') as f: print(json.dumps(words,ensure_ascii=False),file=f)
                 w=[x for x in words if x[0]>used and (final or x[1]<=now-1)]
-                choice=choose(w,now+(1 if final else 0),args.editor)
-                if choice and total<args.perfil.get("quantidade",9999):
+                if args.gatilhos:
+                    escolhas=palavras.selecionar(w,args.gatilhos,None if final else now-2)
+                else:
+                    escolhas=[choose(w,now+(1 if final else 0),args.editor)]
+                for choice in escolhas:
+                    if not choice or total>=args.perfil.get("quantidade",9999):break
                     i,j,why=choice[:3]
                     selected=w[i:j+1]
                     begin=max(0,selected[0][0]-.18)
@@ -289,7 +299,7 @@ def main():
                         except OSError:shutil.copyfile(folder/file,Path(tmp.name)/file)
                     log('Renderizando',dest.name)
                     jobs.append(pool.submit(export,tmp,spans,begin,end,selected,dest,choice))
-                    used=end
+                    used=selected[-1][0] if args.gatilhos else end
                 while parts and parts[0][2]<now-115:
                     (folder/parts.pop(0)[0]).unlink()
             try:
@@ -298,12 +308,13 @@ def main():
                     log('Bloco fechado',name,round(float(b),2))
                     if len(list(folder.glob("bloco*.ts")))>30: raise RuntimeError("Processamento atrasado. Use um modelo menor.")
                     if shutil.disk_usage(d).free<2_000_000_000: raise RuntimeError('Menos de 2 GB livres')
-                    if float(b)-seen>=23: analyze()
-                    if stopping.is_set(): break
+                    if float(b)-seen>=(11 if args.gatilhos else 23): analyze()
+                    if stopping.is_set() and not args.gatilhos: break
                 ok=cap.wait()==0 and bool(parts)
                 current[0]=None
-                if stopping.is_set(): raise KeyboardInterrupt
+                if stopping.is_set() and not args.gatilhos: raise KeyboardInterrupt
                 analyze(True)
+                if stopping.is_set(): raise KeyboardInterrupt
                 return ok
             finally:
                 if cap.poll() is None:
@@ -332,7 +343,10 @@ def main():
             processar([source]+args.mais,ref,args,out,log,check,listen,choose,merge)
         elif args.mais or args.somente_triagem:
             p.error('Escolha arquivos locais para o lote.')
-        else: acompanhar(source,rodar,log,esperar)
+        else:
+            acompanhar(source,rodar,log,esperar)
+            if args.gatilhos and not total and out.exists():
+                log('Nenhum trecho encontrado para as palavras-chave.')
     except KeyboardInterrupt:
         log('Captura encerrada pelo operador.')
     finally:
