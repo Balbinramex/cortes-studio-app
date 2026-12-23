@@ -2,7 +2,7 @@
   <img src="work/CortesLive/Cortes-Studio.svg" alt="Logo do Cortes Studio" width="112" height="112">
 </p>
 
-<h1 align="center">Cortes Studio · 0.9.10</h1>
+<h1 align="center">Cortes Studio · 0.9.11</h1>
 
 Transforme uma gravação ou live em cortes verticais com legendas em português. O app procura falas completas, acompanha o rosto em cena e gera vídeos **1080 × 1920 a 30 fps** para você revisar antes de publicar.
 
@@ -27,6 +27,8 @@ Cole o endereço HTTPS de um player Panda Video no campo de link. Use uma grava�
 - Para começar na marca de uma hora, informe 60 no início. Use 2 minutos para um primeiro teste. Selecione palavras-chave ou deixe a seleção editorial automática. O tempo na fila é relativo à gravação completa.
 
 ## Corrigir um texto
+
+Para acompanhar a fala, escolha **Exibição → Realce por palavra · fala** no editor de legendas. A palavra ativa recebe cor e sublinhado. O motor usa os tempos da transcrição local. Em cortes com tempos apenas por frase, tenta analisar o áudio novamente e estima as transições sem correspondência. Confira a prévia antes de exportar. O texto revisado é preservado.
 
 Abra **Painel → Fila**, selecione o corte e expanda **Editar legendas do vídeo**. Ouça a fala pelo botão de tempo. Corrija o texto e clique em **Criar versão corrigida**. A cópia mantém a base e os tempos, com novos MP4, SRT e ASS. A edição requer uma base limpa. Sem ela, reimporte o original. Para retirar áudio, use o controle separado **Editar pela transcrição**. Para alterar só o post, edite **Texto para publicação** e salve antes de criar a versão.
 

@@ -61,7 +61,7 @@ section{margin-top:10px}#review{overflow-wrap:anywhere}details{border-top:1px so
  <div id="visOp">
   <label>Estilo<select id="vizEst"><option value="studio">Studio · sublinhado</option><option value="limpo">Limpo · texto simples</option><option value="impacto">Impacto · caixa alta</option></select></label>
   <label>Fonte<select id="vizFonte"></select></label>
-  <label>Exibição<select id="vizPal"><option value="0">Frases</option><option value="1">Uma palavra por vez</option></select></label>
+  <label>Exibição<select id="vizPal"><option value="0">Frases</option><option value="1">Uma palavra por vez</option><option value="2">Realce por palavra · fala</option></select></label>
   <div id="vizTintas"><label id="vizRot" for="vizCor">Destaque</label><input type="color" aria-label="Cor personalizada" id="vizCor">
   <button type="button" id="vizPadrao">Cor padrão</button></div>
   <label>Tamanho <span id="vizTamN"></span><input id="vizTam" type="range" min="70" max="130" step="1"></label>
@@ -252,7 +252,7 @@ function limparVis(){
 function estiloVis(){
  if(!viz)return {}
  const a={estilo:$('vizEst').value,fonte:$('vizFonte').value,tamanho:+$('vizTam').value,altura:+$('vizAlt').value,
- palavra:$('vizPal').value==='1',cor:viz.personalizada?$('vizCor').value:null}
+ palavra:$('vizPal').value==='1',realce:$('vizPal').value==='2',cor:viz.personalizada?$('vizCor').value:null}
  return Object.fromEntries(Object.entries(a).filter(([k,x])=>viz.original[k]!==x))
 }
 function atualizarVis(){
@@ -306,7 +306,7 @@ async function abrirVis(id,chamarVis,edits,linhas,alvo){
  $('vizFonte').replaceChildren(...p.fontes.map(x=>new Option(nomes[x]||x,x)))
  function reset(){
   $('vizEst').value=p.estilo;$('vizFonte').value=p.fonte;$('vizTam').value=p.tamanho
-  $('vizAlt').value=p.altura;$('vizPal').value=p.palavra?'1':'0'
+  $('vizAlt').value=p.altura;$('vizPal').value=p.realce?'2':p.palavra?'1':'0'
   v.personalizada=!!p.cor;if(p.cor)$('vizCor').value='#'+p.cor.replace('#','')
   atualizarVis()
  }

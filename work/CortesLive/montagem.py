@@ -66,6 +66,9 @@ def finalizar(raiz,dest,est,p,original=False):
     d=float(sp.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries',
                              'stream=duration','-of','csv=p=0',str(base)],timeout=25))
     ass=(falado if p.get('palavra') else captions)(w,d,est)
+    if p.get('realce'):
+        from sincronia import realce
+        ass=realce(w,d,est,p.get('_fonte_tempo',w))
     dest.with_suffix('.ass').write_text(ass,encoding='utf8')
     filtro='setsar=1'
     if p.get('correcao'):filtro+=',eq=contrast=1.045:saturation=1.07:gamma=1.02'
@@ -103,7 +106,7 @@ def finalizar(raiz,dest,est,p,original=False):
         executar(args+codificar()+['-t',str(d),'final.mp4'],tmp)
         (tmp/'final.mp4').replace(dest.with_suffix('.mp4'))
     if not original:
-        dados={k:p[k] for k in ('audio','pulso','correcao','palavra','apoio','logo','tom','nome') if k in p}
+        dados={k:p[k] for k in ('audio','pulso','correcao','palavra','realce','apoio','logo','tom','nome') if k in p}
         dados.update(estilo=est.nome,tamanho=est.tamanho,altura=est.altura,cor=est.cor,cor_editada=est.cor_editada)
         salvar(dest.with_suffix('.visual.json'),dados)
 

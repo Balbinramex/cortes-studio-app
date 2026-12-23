@@ -55,18 +55,19 @@ def fontes(raiz,base):
 def preferencias(raiz,base):
     p=visual(base)
     return dict(estilo=p.get('estilo','studio'),cor=p.get('cor'),altura=p.get('altura',1250),
-                tamanho=p.get('tamanho',100),palavra=bool(p.get('palavra')),fonte='original',
+                tamanho=p.get('tamanho',100),palavra=bool(p.get('palavra')),realce=bool(p.get('realce')),fonte='original',
                 fontes=list(fontes(raiz,base)))
 
 def preparar(raiz,base,alteracoes,aparencia):
     w=linhas(base)
     if not isinstance(alteracoes,dict):raise ValueError('Confira as legendas.')
     p=visual(base)
-    if not isinstance(aparencia,dict) or set(aparencia)-{'estilo','cor','tamanho','altura','palavra','fonte'}:
+    if not isinstance(aparencia,dict) or set(aparencia)-{'estilo','cor','tamanho','altura','palavra','fonte','realce'}:
         raise ValueError('Ajustes de legenda inválidos.')
     chave=aparencia.get('fonte','original')
     opcoes=fontes(raiz,base)
     if not isinstance(chave,str) or chave not in opcoes:raise ValueError('Selecione uma fonte da lista.')
+    if type(aparencia.get('realce',False)) is not bool:raise ValueError('Modo de destaque inválido.')
     p.update(aparencia)
     if (any(type(p.get(k,0)) is not int for k in ('altura','tamanho')) or
         type(p.get('palavra',False)) is not bool or (p.get('cor') is not None and not isinstance(p['cor'],str))):
@@ -77,6 +78,9 @@ def preparar(raiz,base,alteracoes,aparencia):
         if not isinstance(txt,str) or not 1<=len(txt.strip())<=72 or not txt.isprintable() or re.search(r'[{}\\]',txt):
             raise ValueError('Digite de 1 a 72 caracteres por linha, sem chaves ou barras invertidas.')
         w[int(i)][2]=txt.strip()
+    if p.get('realce'):
+        from sincronia import evidencias
+        p['_fonte_tempo']=evidencias(base,ler(base.with_suffix('.meta.json'),{}).get('duration',w[-1][1]),raiz/'work/CortesLive/rapido.bin')
     return w,p,est
 
 def previa(raiz,base,d):
@@ -92,6 +96,9 @@ def previa(raiz,base,d):
     with tempfile.TemporaryDirectory(dir=raiz) as tmp:
         caminho=Path(tmp)
         ass=(falado if p.get('palavra') else captions)(w,duracao,est)
+        if p.get('realce'):
+            from sincronia import realce
+            ass=realce(w,duracao,est,p['_fonte_tempo'])
         (caminho/'fala.ass').write_text(ass,encoding='utf8')
         filtro=f'setpts=PTS+{instante:.4f}/TB,ass=fala.ass'+copiar_fonte(est.fonte,caminho)+',scale=432:768'
         r=subprocess.run([FF,'-nostdin','-v','error','-threads','2','-ss',str(instante),'-i',str(base.with_suffix('.base.mp4').resolve()),

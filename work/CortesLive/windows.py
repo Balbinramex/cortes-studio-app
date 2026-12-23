@@ -109,7 +109,7 @@ def iniciar(raiz=RAIZ, teste=False):
 
     raiz.mkdir(parents=True, exist_ok=True)
     tela = tk.Tk()
-    tela.title('Cortes Studio 0.9.10')
+    tela.title('Cortes Studio 0.9.11')
     from base64 import b64decode
     from io import BytesIO
     # O atualizador das versões anteriores trata todos os arquivos como texto.
