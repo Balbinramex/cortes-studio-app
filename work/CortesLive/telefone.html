@@ -42,10 +42,15 @@ video{display:block;width:100%;height:42vh;object-fit:contain;border-radius:16px
 #edicao:has(#visLegenda:not([hidden])){width:min(92vw,660px);max-height:91vh;overflow-y:auto}
 #edicao #linhasEdit{max-height:22vh}
 @media(max-width:560px){#visLegenda{gap:10px}#visOp select{font-size:16px}#amostra{position:sticky;top:8px}}
+body{background:radial-gradient(ellipse at top,#292f3f,#0e1017 65%) fixed;min-height:100dvh}
+header{padding-bottom:15px;border-bottom:1px solid #ffffff1f}
+body .clip,body details{background:#1d212cbb;border:1px solid #ffffff1c;border-radius:18px;padding:14px}
+body :is(input,select,textarea,button){min-height:44px}
+body video{border-radius:16px}body :focus-visible{outline:2px solid var(--gold)}
 </style>
 <header><img alt="" src="/icone.png">Cortes Studio <span>Local</span></header>
 <output id="msg" role="status"></output>
-<form id="entrada" hidden><h1>Conectar ao Mac</h1><p>Abra o Painel no Mac e selecione Lives e entrega, depois Conectar iPhone. Use o código exibido na tela.</p>
+<form id="entrada" hidden><h1>Conectar ao Mac</h1><p>Abra o Painel no Mac e selecione Configurações, depois Conectar iPhone. Use o código exibido na tela.</p>
 <label>Código de acesso<input id="pin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code" required></label>
 <button class="primary wide">Conectar</button><small>Use a mesma rede Wi-Fi de confiança. Mantenha o Mac acordado com o app aberto.</small></form>
 <main hidden id="lista"><details><summary>+ Gerar cortes de uma reprise</summary>

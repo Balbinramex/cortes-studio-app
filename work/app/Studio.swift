@@ -4,13 +4,13 @@ import AppKit
 import AVKit
 import UniformTypeIdentifiers
 
-private let accent=Color(red:1,green:0.42,blue:0.25)
+private let accent=Color(red:1,green:0.60,blue:0.36)
 private let mint=Color(red:0.38,green:0.85,blue:0.66)
-private let panel=Color(red:0.101,green:0.106,blue:0.125)
-private let base=Color(red:0.055,green:0.059,blue:0.073)
+private let panel=Color(red:0.105,green:0.121,blue:0.164)
+private let base=Color(red:0.051,green:0.063,blue:0.094)
 private let muted=Color(red:0.68,green:0.70,blue:0.74)
 private let hairlineColor=Color.white.opacity(0.095)
-private let stages=["Fila","Aprovados","Arquivo"]
+private let stages=["Revisão","Aprovados","Arquivo"]
 private let fm=FileManager.default
 private let workspace:URL = {
     let docs=fm.homeDirectoryForCurrentUser.appendingPathComponent("Documents")
@@ -329,8 +329,8 @@ struct Card:View {
                     Text(timeText(x.meta.offset)).monospacedDigit().foregroundStyle(muted)
                 }.font(.caption)
             }.frame(maxWidth:.infinity,alignment:.leading)
-        }.padding(10).background(highlighted ? accent.opacity(0.10):panel,in:RoundedRectangle(cornerRadius:12))
-        .overlay(RoundedRectangle(cornerRadius:12).stroke(highlighted ? accent.opacity(0.8):hairlineColor))
+        }.padding(10).background(highlighted ? accent.opacity(0.10):panel,in:RoundedRectangle(cornerRadius:16))
+        .overlay(RoundedRectangle(cornerRadius:16).stroke(highlighted ? accent.opacity(0.8):hairlineColor))
     }
 }
 private struct PropostaPost:Decodable, Sendable {
@@ -612,7 +612,7 @@ struct Screen:View {
                 }
             }
             Button{ s.open(lib.sessions) }label:{Label("Ver arquivos no Finder",systemImage:"folder").font(.system(size:12,weight:.medium)).foregroundStyle(muted)}.buttonStyle(.plain)
-        }.padding(16).frame(width:298).background(Color.white.opacity(0.018))
+        }.padding(16).frame(width:298).background(.ultraThinMaterial)
     }
     func preview(_ clip:Item)->some View {
         VStack(spacing:14){
@@ -659,7 +659,7 @@ struct Screen:View {
                     }
                     Spacer()
                     Image(systemName:"info.circle").foregroundStyle(muted)
-                }.padding(13).background(panel,in:RoundedRectangle(cornerRadius:12)).overlay(RoundedRectangle(cornerRadius:12).stroke(hairlineColor))
+                }.padding(13).background(panel,in:RoundedRectangle(cornerRadius:16)).overlay(RoundedRectangle(cornerRadius:16).stroke(hairlineColor))
             }.buttonStyle(.plain).popover(isPresented:$s.details){
                 VStack(alignment:.leading,spacing:13){
                     Text("Como a nota foi calculada").font(.headline)
@@ -723,7 +723,7 @@ struct Screen:View {
                     Button{s.move(0)}label:{Label("Voltar para a fila",systemImage:"arrow.uturn.left").frame(maxWidth:.infinity)}.buttonStyle(Pill(height:43))
                 }
             }
-        }.padding(20).frame(width:356).frame(maxHeight:.infinity).background(Color.white.opacity(0.018))
+        }.padding(20).frame(width:356).frame(maxHeight:.infinity).background(.ultraThinMaterial)
     }
     var body:some View {
         VStack(spacing:0){
@@ -739,13 +739,13 @@ struct Screen:View {
                 } else {
                     VStack(spacing:14){
                         Image(systemName:s.active ? "waveform":"film.stack").font(.system(size:41)).foregroundStyle(accent)
-                        Text(s.active ? "Analisando a fala" : ["Fila em dia","Nenhum corte aprovado","Arquivo vazio"][s.filter]).font(.title2.bold())
+                        Text(s.active ? "Analisando a fala" : ["Revisão em dia","Nenhum corte aprovado","Arquivo vazio"][s.filter]).font(.title2.bold())
                         Text(s.active ? "Assim que uma ideia fechar, o corte vai aparecer na fila.":"Cole o link de uma live ou escolha uma gravação.").foregroundStyle(muted)
-                        if s.filter != 0 {Button("Ver fila"){s.filter=0;s.select(s.list.first)}.buttonStyle(Pill())}
+                        if s.filter != 0 {Button("Ver revisão"){s.filter=0;s.select(s.list.first)}.buttonStyle(Pill())}
                     }.frame(maxWidth:.infinity,maxHeight:.infinity)
                 }
             }
-        }.frame(minWidth:1030,minHeight:696).background(base).foregroundStyle(.white).preferredColorScheme(.dark).tint(accent)
+        }.frame(minWidth:1030,minHeight:696).background(LinearGradient(colors:[panel,base],startPoint:.topLeading,endPoint:.bottomTrailing)).foregroundStyle(.white).preferredColorScheme(.dark).tint(accent)
         .sheet(isPresented:$s.tutorial,onDismiss:{UserDefaults.standard.set(true,forKey:"tutorial080")}){
             Tutorial {s.tutorial=false}
         }
@@ -783,7 +783,7 @@ struct Tutorial:View {
             passo("person.crop.circle","Defina o foco","Em Pessoa, escolha fotos de quem vai aparecer. Deixe sem foto para acompanhar o rosto em cena.")
             passo("text.magnifyingglass","Busque uma fala","Em Palavras-chave, separe expressões por vírgulas. Deixe vazio para a seleção automática.")
             passo("textformat","Ajuste a legenda","Em Estilo → Studio, clique na cor de Destaque. Você também pode importar uma fonte TTF ou OTF.")
-            passo("checkmark.circle","Gere e revise","Clique em Gerar cortes ou Buscar do início. Na Fila, confira a voz e as legendas. Em Texto do post, use Sugerir legenda para Reels e Shorts.")
+            passo("checkmark.circle","Gere e revise","Clique em Gerar cortes ou Buscar do início. Em Revisão, confira a voz e as legendas. Em Texto do post, use Sugerir legenda para Reels e Shorts.")
             Divider()
             HStack {
                 Text("Reabra pelo botão Tutorial.").font(.caption).foregroundStyle(.secondary)

@@ -38,18 +38,20 @@ section{margin-top:10px}#review{overflow-wrap:anywhere}details{border-top:1px so
 #edicao #linhasEdit{max-height:22vh}
 @media(max-width:560px){#visLegenda{gap:10px}#visOp select{font-size:16px}#amostra{position:sticky;top:8px}}
 </style>
-<header><b><img src="Cortes-Studio.svg" width="42" height="42" alt="" style="vertical-align:middle"> <span>Cortes Studio</span></b><nav id="nav"><button data-tab="fila">Revisão</button><button data-tab="perfil">Perfis</button><button data-tab="fluxo">Lives e entregas</button></nav><button id="exit">Encerrar painel</button></header>
+<header><b><img src="Cortes-Studio.svg" width="42" height="42" alt="" style="vertical-align:middle"> <span>Cortes Studio</span></b><nav id="nav"><button data-tab="inicio26">Início</button><button data-tab="fila">Estúdio</button><button data-tab="perfil">Perfis</button><button data-tab="fluxo">Lives</button><button data-tab="config26">Configurações</button></nav><button id="exit">Encerrar painel</button></header>
 <div id="status" role="status">Abrindo biblioteca…</div>
-<section class="grid" id="fila">
-<div class="box"><div class="metrics24" id="stats24"></div><h2>Cortes <em id="total"></em></h2><p class="hint22">Escolha um corte, confira a legenda e o texto do post. Aprove para preparar a entrega ou arquive para ver depois.</p>
+<section id="inicio26" hidden><div class="top26"><h2>Visão geral</h2><button class="primary" onclick="tab('fila')">Abrir Estúdio →</button></div><p id="perfil26"></p><div class="metrics24" id="stats24"></div><div class="top26"><h3>Cortes do projeto</h3><button onclick="tab('fluxo')">Monitorar live</button></div><div id="cards26"></div></section>
+<section id="config26" hidden><h2>Configurações</h2><div id="settings26"></div></section>
+<section class="grid" id="fila" hidden>
+<div class="box"><h2>Cortes <em id="total"></em></h2><p class="hint22">Escolha um corte, confira a legenda e o texto do post. Aprove para preparar a entrega ou arquive para ver depois.</p>
 <input id="busca" type="search" placeholder="Buscar tema ou frase" aria-label="Buscar">
-<div class="row"><select id="etapa"><option value="">Todas as etapas</option><option value="0">Em revisão</option><option value="1">Aprovados</option><option value="2">Arquivados</option></select><select id="marca"></select></div>
-<div class="pair"><label>Mínimo (s)<input id="de" type="number" min="0" value="0"></label><label>Máximo (s)<input id="ate" type="number" min="1" placeholder="Livre"></label></div>
-<div class="row"><select id="limite"><option value="999999">Todos</option><option value="10">Top 10</option><option value="5">Top 5</option></select><label><input type="checkbox" id="unicos" checked> Ocultar similares</label></div>
-<div id="list"></div></div>
+<div class="row"><select id="etapa" aria-label="Etapa"><option value="">Todas as etapas</option><option value="0">Em revisão</option><option value="1">Aprovados</option><option value="2">Arquivados</option></select><select id="marca" aria-label="Tema"></select></div>
+<details id="filtros26"><summary>Filtros avançados</summary><div class="pair"><label>Mínimo (s)<input id="de" type="number" min="0" value="0"></label><label>Máximo (s)<input id="ate" type="number" min="1" placeholder="Livre"></label></div>
+<div class="row"><select id="limite" aria-label="Quantidade"><option value="999999">Todos</option><option value="10">Top 10</option><option value="5">Top 5</option></select><label><input type="checkbox" id="unicos" checked> Ocultar similares</label></div>
+</details><div id="list"></div></div>
 <div class="box"><video id="player" controls playsinline preload="metadata"></video><p id="detalhe">Gere um corte no aplicativo para começar.</p><small>Nota editorial de 0 a 100. Confira o contexto e quem está falando.</small></div>
-<div class="box" id="review" hidden><h2 id="titulo"></h2><p id="fala"></p>
-<div class="row"><button id="legendaReels">Sugerir para Reels</button><button id="legendaShorts">Sugerir para Shorts</button></div>
+<div class="box" id="review" hidden><h2 id="titulo"></h2><details id="fala26"><summary>Conferir transcrição</summary><p id="fala"></p></details>
+<div class="row"><button id="legendaReels">Sugestão para Reels</button><button id="legendaShorts">Sugestão para Shorts</button></div>
 <details id="mcpBox" style="margin:12px 0;border:1px solid #8886;border-radius:12px;padding:12px">
 <summary style="cursor:pointer;font-weight:600">Conectar assistente · MCP local</summary>
 <p>Compartilha títulos, falas, tempos e etapa de todos os cortes deste evento por até 1 hora. O assistente pode enviar esses dados ao provedor de IA. Conecte apenas clientes de confiança.</p>
@@ -60,7 +62,7 @@ section{margin-top:10px}#review{overflow-wrap:anywhere}details{border-top:1px so
 <section id="previaPost" hidden><small id="motivoPost"></small><output id="sugestaoPost"></output>
 <div class="row"><button id="usarPost">Usar no post</button><button id="copiarPost">Copiar sugestão</button><button id="fecharPost">Fechar</button></div></section>
 <label>Texto para publicação<textarea rows="5" id="post"></textarea></label>
-<div class="row"><button class="primary" data-stage="1">Aprovar</button><button data-stage="0">Salvar para revisar</button><button data-stage="2">Arquivar</button><button id="copiar">Copiar texto</button></div>
+<div class="row"><button class="primary" data-stage="1">Aprovar</button><button data-stage="0">Manter em revisão</button><button data-stage="2">Arquivar</button><button id="copiar">Copiar texto</button></div>
 <details id="ajustarLegenda"><summary>Editar legendas do vídeo</summary>
 <p>Toque no tempo para ouvir. Uma cópia é criada na lista de revisão, mantendo o áudio e o vídeo originais. Salve primeiro as mudanças no post.</p>
 <div id="visLegenda" hidden>
@@ -104,15 +106,15 @@ section{margin-top:10px}#review{overflow-wrap:anywhere}details{border-top:1px so
 <fieldset id="final25" hidden><legend>Acabamento</legend><div class="cols25" id="acabamento22"></div></fieldset>
 <div class="top25 foot25"><button type="button" id="excluir">Excluir perfil</button><output id="aviso25" role="status"></output><button id="save25" class="primary">Salvar e ativar</button></div></form>
 </div></div></section>
-<section id="fluxo" class="pair" hidden><div class="box"><details><summary>Conectar iPhone pelo Mac</summary>
+<section id="fluxo" class="pair" hidden><div class="top26"><h2>Lives</h2><output id="estado26" role="status">Consultando monitor…</output></div><div class="box"><details><summary>Conectar iPhone pelo Mac</summary>
 <p>Na mesma rede Wi-Fi de confiança, abra o endereço no Safari e insira o código em até 5 minutos. HTTP local sem criptografia. Acesso à revisão e edição por até 8 horas. Mantenha o painel aberto.</p>
 <button id="par">Conectar iPhone</button><button id="fimpar">Desligar</button><output id="cod"></output></details>
-<small class="kicker">YOUTUBE</small><h2>Monitorar uma live</h2>
+<small class="kicker">YOUTUBE</small><h2>Monitorar transmissão</h2>
 <p>Cole um canal ou link por linha. Mantenha o painel aberto e capture apenas transmissões autorizadas, uma por vez.</p>
-<textarea id="canais" placeholder="https://www.youtube.com/@canal"></textarea>
+<label for="canais">Canal ou link da transmissão</label><textarea id="canais" placeholder="https://www.youtube.com/@canal"></textarea>
 <label>Palavras-chave da live (opcionais)<input id="termosLive" placeholder="liderança, ponto de virada"></label>
 <p>Separe por vírgulas. Para mudar a busca, pare e reinicie o monitoramento.</p>
-<button id="iniciar" class="primary">Monitorar</button> <button id="parar">Parar</button> <button id="avisos">Ativar avisos</button><output id="evento"></output>
+<div class="acoes26"><button id="iniciar" class="primary">Monitorar</button> <button id="parar">Parar</button> <button id="avisos">Ativar avisos</button></div><output id="evento"></output>
 <details><summary>Montagem com duas câmeras</summary><p>Arquivos sincronizados desde o início, com um microfone isolado por pessoa. A câmera acompanha o áudio mais forte.</p>
 <label>Câmera A<input id="camA"></label><label>Câmera B<input id="camB"></label><button id="multicam">Criar montagem</button></details></div>
 <div class="box"><small class="kicker">ENTREGA</small><h2>Destino dos cortes aprovados</h2><div class="public"><label>Pasta sincronizada do Google Drive<input id="drive"></label>
@@ -123,11 +125,12 @@ const $=id=>document.getElementById(id),txt=(id,v)=>$(id).textContent=v,val=id=>
 const tipos=['','Gancho','Contraponto','História','Impacto','Prática','Reflexão']
 let atual='',dados={},cortes=[],anteriores=null,marcados=new Set,trans=null,encerrado=false
 function tab(id){
- document.querySelectorAll('section').forEach(x=>x.hidden=x.id!==id)
+ if(id!=='fila')$('player').pause()
+ document.querySelectorAll('body>section').forEach(x=>x.hidden=x.id!==id)
  document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x.dataset.tab===id))
 }
 $('nav').onclick=e=>{if(e.target.dataset.tab)tab(e.target.dataset.tab)}
-tab('fila')
+tab('inicio26')
 async function chamar(d){
  txt('status','Processando…')
  const r=await fetch('acao',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)})
@@ -138,12 +141,30 @@ async function chamar(d){
  return v.valor
 }
 window.addEventListener('unhandledrejection',e=>txt('status',e.reason.message))
+let assinatura26=''
 function listar(){
+ txt('perfil26',dados.ativo?'Perfil em uso · '+dados.ativo:'Sem perfil ativo')
+ const chave26=JSON.stringify(cortes.map(x=>[x.id,x.titulo,x.etapa,x.tempo]))
+ if(chave26!==assinatura26){
+ assinatura26=chave26
+ const lista=$('cards26');lista.replaceChildren()
+ if(!cortes.length)lista.textContent='Gere um corte pelo aplicativo ou monitore uma live para começar.'
+ for(const x of cortes){
+  const b=document.createElement('button'),n=document.createElement('strong'),info=document.createElement('small')
+  n.textContent=x.titulo;info.textContent=['Em revisão','Aprovado','Arquivado'][x.etapa]+' · '+Math.round(x.tempo)+' s'
+  b.append(n,info);b.onclick=()=>{
+   const alvo=cortes.find(c=>c.id===x.id);if(!alvo)return
+   tab('fila');$('busca').value=$('ate').value=$('marca').value=$('etapa').value='';$('de').value=0;$('unicos').checked=false;$('limite').selectedIndex=0
+   selecionar(alvo);listar()
+  };lista.append(b)
+ }
+
  $('stats24').replaceChildren(...['Todos','Revisão','Aprovados','Arquivados'].map((nome,i)=>{
   const b=document.createElement('button'),n=document.createElement('strong')
   n.textContent=i?cortes.filter(x=>x.etapa===i-1).length:cortes.length
-  b.append(nome,n);b.onclick=()=>{$('etapa').value=i?String(i-1):'';listar()};return b
+  b.append(nome,n);b.onclick=()=>{tab('fila');$('busca').value=$('ate').value=$('marca').value='';$('de').value='0';$('limite').selectedIndex=0;$('unicos').checked=false;$('etapa').value=i?String(i-1):'';listar()};return b
  }))
+ }
  const norm=t=>t.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'')
  const itens=cortes.filter(m=>(!$('unicos').checked||!m.repetido)&&(!val('etapa')||+val('etapa')===m.etapa)&&
  (!val('marca')||m.marcas.includes(val('marca')))&&m.tempo>=+val('de')&&(!val('ate')||m.tempo<=+val('ate'))&&
@@ -158,11 +179,23 @@ function listar(){
   b.onclick=()=>selecionar(m);$('list').append(b)
  }
  $('list').scrollTop=y
- if(!atual&&itens.length)selecionar(itens[0])
+ const visivel=itens.some(x=>x.id===atual)
+ const original=cortes.find(x=>x.id===atual)
+ const editando=original&&(val('post')!==(original.post||'')||marcados.size||$('ajustarLegenda').open)
+ if(!visivel&&itens.length&&!editando)return selecionar(itens[0])
+ $('review').hidden=!visivel
+ $('player').hidden=!visivel
+ if(!visivel){
+  $('player').pause()
+  txt('detalhe',editando?'Edição preservada. Volte ao filtro anterior para continuar.':cortes.length?'Selecione outro filtro para ver os cortes.':'Gere um corte no aplicativo para começar.')
+ }else txt('detalhe',detalhe26(original))
  if(!itens.length)txt('list',cortes.length?'Nenhum corte com estes filtros.':'Aguardando o primeiro corte.')
 }
+function detalhe26(m){return [m.origem,Math.round(m.inicio)+' s',m.marcas.join(' · '),m.metodo,m.perfil,m.voz].filter(Boolean).join(' • ')}
 function selecionar(m){
  if(atual===m.id)return
+ const antes=cortes.find(x=>x.id===atual)
+ if(antes&&(val('post')!==(antes.post||'')||marcados.size||$('ajustarLegenda').open)&&!confirm('Descartar a edição atual para abrir outro corte?'))return
  limparVis();$('ajustarLegenda').open=false;$('ajustarLegenda').hidden=!m.limpa;$('linhasLegenda').replaceChildren()
  atual=m.id;$('previaPost').hidden=true;$('review').hidden=false;$('player').src='video/'+encodeURIComponent(m.id)
  txt('titulo',m.titulo);txt('fala',m.fala);$('post').value=m.post
@@ -336,6 +369,7 @@ async function atualizar(){
  if(!anteriores){configurar();txt('status','Pronto')}
  else if(cortes.some(m=>!anteriores.has(m.id))&&'Notification'in window&&Notification.permission==='granted')new Notification('Cortes Studio',{body:'Novo corte para revisão.'})
  anteriores=new Set(cortes.map(m=>m.id))
+ txt('estado26',r.finalizando?'Finalizando':r.monitorando?'Monitor ligado':'Monitor desligado');$('estado26').dataset.on=String(!!r.monitorando)
  txt('evento',r.evento);txt('entrega',r.sincronizacao)
  $('iniciar').disabled=r.monitorando;$('parar').disabled=!r.monitorando
  listar()
@@ -641,4 +675,113 @@ body #perfil.box{max-width:1120px;margin:24px auto;padding:clamp(14px,2.5vw,32px
 #aviso25{flex:1;font-size:13px;overflow-wrap:anywhere;color:var(--a25)}
 @media(max-width:800px){.layout25{grid-template-columns:1fr;gap:18px}#lista25{display:flex;overflow:auto}#perfil #lista25 button{width:auto;flex:none;max-width:210px}#perfil #menu25 button{flex:1 0 40%}}
 @media(max-width:560px){#perfil .cols25,#perfil .refs25,#perfil #form details>.cols25{grid-template-columns:1fr}#perfil #save25{width:100%}}
+</style>
+<script>
+for(const id of ['drive','par','diag']){
+ const bloco=id==='drive'?$(id).closest('.box'):$(id).closest('details')
+ if(id==='drive')$('settings26').append(bloco)
+ else {bloco.classList.add('box');$('settings26').append(bloco)}
+}
+$('fluxo').insertAdjacentHTML('beforeend','<div class="box"><h2>Depois da captura</h2><p>Confira as falas e as legendas no Estúdio. As cópias automáticas ficam em Configurações.</p><button onclick="tab(\'fila\')">Abrir Estúdio</button> <button onclick="tab(\'config26\')">Configurar entrega</button></div>')
+</script>
+<style>
+:root{--cta26:var(--gold,#ffac77);--panel26:linear-gradient(130deg,#ffffff07,transparent 65%),#181b24cc;--edge26:1px solid #ffffff1c;--text26:#bac1d0}
+body [hidden]{display:none!important}
+html body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:#f5f6fa;background:radial-gradient(60% 60% at 0 0,#81532f41,transparent),radial-gradient(65% 80% at 95% 0,#37528242,transparent),#0d1018 fixed;background-attachment:fixed}
+body header{border-bottom:var(--edge26);padding-inline:20px}
+body header #nav button.on{background:linear-gradient(120deg,var(--cta26),#fff1d0);color:#22190d}
+body :is(button,input,textarea,select){border-radius:11px}
+body button:not(:disabled):hover{border-color:#ffffff52}
+body :is(button.primary,#mcpOn){background:var(--cta26);color:#21180f;border:1px solid #ffffff30}
+body :is(h1,h2,h3){letter-spacing:-.035em;line-height:1.22}
+body :is(#inicio19,#inicio26,#acervo23,#config23,#config26){max-width:1170px;padding:clamp(18px,3vw,40px);margin:auto;max-height:none;overflow:visible}
+body :is(#inicio19 h1,#acervo23>h2,#config23>h2,#config26>h2,#inicio26 h2,#fluxo .top26 h2){font-size:clamp(25px,3vw,34px);margin:0;font-weight:660}
+#context26,#quant26,#perfil26{color:var(--text26);font-size:14px}
+.top26,.acoes26{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
+.top26{justify-content:space-between;min-height:42px}
+#inicio19 .metrics24,#inicio26 #stats24{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:22px 0}
+#inicio19 .metrics24>*,#inicio26 #stats24 button{padding:18px;border:var(--edge26);border-radius:18px;background:var(--panel26);font-size:14px;text-align:left}
+#inicio19 .metrics24 strong,#inicio26 #stats24 strong{font-size:30px;margin-top:5px}
+.metrics24>:nth-child(2) strong{color:var(--cta26)}
+body #inicio19 #atalhos19{margin-bottom:24px}
+body #inicio19 #atalhos19 #retomar19{background:radial-gradient(ellipse at 0 0,#ac7e4038,transparent 78%),var(--panel26);min-height:175px}
+#inicio19 #retomar19>span{min-width:0}
+#inicio19 #retomar19 strong{margin:10px 0}
+#inicio19 #atalhos19 .grid button{background:var(--panel26);padding-inline:20px}
+#cards26,#acervo23 .grade23{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:16px}
+#cards26 button{display:grid;text-align:left;gap:10px;padding:20px;overflow-wrap:anywhere;background:var(--panel26);border:var(--edge26)}
+#acervo23>.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;margin:20px 0 8px}
+#acervo23 .grade23 button{min-width:0;position:relative;gap:10px;padding:10px 10px 16px}
+#acervo23 .grade23 img{height:clamp(150px,23vh,232px);border-radius:13px}
+#acervo23 .grade23 :is(strong,small){margin-inline:5px}
+#acervo23 [data-stage="1"] small{color:#8ce2bc}
+#acervo23 [data-stage="0"] small{color:var(--cta26)}
+#lista23 h3{font-size:18px;margin:20px 0 6px;overflow-wrap:anywhere}
+body #prefs26{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#prefs26 h3{grid-column:1/-1;color:#bec5d1;font-size:14px;letter-spacing:0;margin:12px 0 0}
+body #config23 #prefs26 button{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start;gap:4px 14px;padding:18px;text-align:left}
+body #config23 #prefs26 button:before{grid-row:1/3;color:var(--cta26)}
+#config23 #prefs26 strong{margin:0;font-size:15px}
+#config23 #prefs26 small{font-size:13px;line-height:1.4}
+#config23 #mcpBox{padding:18px!important}
+#settings26{display:grid;gap:14px;margin-top:22px}
+#settings26 .box{margin:0;background:var(--panel26);border:var(--edge26)}
+#settings26 summary{padding:3px;color:#eee}
+body #fluxo:not([hidden]){max-width:1140px;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px}
+#fluxo>.top26{grid-column:1/-1}
+body #fluxo>.box{background:var(--panel26);border:var(--edge26);padding:24px}
+#fluxo .box p{color:var(--text26);line-height:1.5}
+#fluxo .box h2{font-size:21px;margin:6px 0 12px}
+#estado26{padding:7px 12px;background:#ffffff09;border-radius:18px;color:#ced3de;margin:0;font-size:13px}
+#estado26[data-on=true]{color:#8ce2bc;background:#70daad17}
+#fluxo #evento:not(:empty){padding:12px;border-radius:12px;background:#0a0e1680;color:#ace3cd}
+#fluxo .acoes26 button{margin:0}
+#fluxo .acoes26{margin:18px 0 8px}
+body #fluxo details{background:transparent;padding:0;border:0;border-top:var(--edge26);border-radius:0}
+#fluxo #canais{min-height:80px;margin:0}
+#fluxo label:has(#termosLive){margin:12px 0 4px}
+body #meu #barra{background:#10131c8a;padding:12px 18px;border-bottom:var(--edge26)}
+body #meu #tela{gap:12px;padding:12px}
+body #meu #tela>:is(#biblioteca,#editorial,#monitorVideo,#vazio26){border:var(--edge26);border-radius:18px;background:var(--panel26);padding:15px}
+body #meu #tela #monitorVideo{background:radial-gradient(ellipse at center,#333b5280,#0e1119cc)}
+#vazio26{grid-column:2/-1;display:grid;place-items:center;text-align:center}
+#vazio26>div{max-width:440px}
+#vazio26 h2{font-size:26px;margin:12px}
+#vazio26 p{color:var(--text26);margin-bottom:24px}
+#vazio26 small{letter-spacing:2px;color:var(--cta26)}
+body #meu #itens button{border-radius:13px;padding:9px}
+body #meu #itens button.on,#fila #list button.on{background:#f9c57512;border-color:#eac7896b}
+#meu #editorial #decisoes{background:#1c202bfa!important;border-bottom:var(--edge26);padding:8px 0 12px!important}
+#meu #editorial #item{font-size:19px;line-height:1.3}
+#meu #editorial #abasTexto{display:flex;flex-wrap:wrap;gap:4px}
+#meu #editorial #abasTexto button{padding:8px 10px}
+#meu :is(#textoOriginal,#transcrito){line-height:1.65;color:#dce1ed}
+body #fila .box{min-width:0;background:var(--panel26);border:var(--edge26)}
+#fila #busca{margin-bottom:10px}#fila #list button{padding:13px;line-height:1.5;background:#ffffff04;border:var(--edge26)}
+#fila #list button em{font-size:12px}
+#fila #review :is(#post,#fala,#sugestaoPost){line-height:1.6;font-size:14px}
+#fila #review #post{padding:13px;background:#0c1019b0}
+#fila #review summary,#filtros26 summary{color:#dbe0ec;font-weight:560;font-size:14px}
+#fila #review #titulo{font-size:20px}
+#fila #review .row{gap:6px}
+#fila #review .row button{font-size:13px}
+#fila #detalhe{overflow-wrap:anywhere}
+#fila #player:not([src]){aspect-ratio:9/12;background:linear-gradient(145deg,#272d3d,#0f1119)}
+body dialog:not(#disco){background:linear-gradient(145deg,#202632,#161922)!important;color:#f3f4fa!important;max-height:90dvh;overflow:auto}
+body dialog :is(input:not([type=range],[type=checkbox],[type=color]),textarea,select){border:var(--edge26);background:#0a0e178a;color:white}
+body dialog summary{font-weight:600;color:#dfe2ee}
+body dialog :is(h2,h3){letter-spacing:-.025em}
+#disco #gPanel .dc,#disco #uso p,#diag48 #lista48{background:#ffffff06;border:var(--edge26);border-radius:15px}
+#disco #gPanel .primary{background:var(--cta26)}
+#disco #gPanel .lugares{display:flex;gap:5px;padding:4px;background:#10141c;border-radius:14px}
+#disco #gPanel .lugares button{flex:auto;background:transparent;border-color:transparent}
+#disco #gPanel .lugares button[aria-current=true]{background:#ffffff12;border-color:#ffffff1f}
+#disco #macPanel h3{margin:8px 0 0}
+#diag48 #lista48{padding:14px;font:12px/1.65 ui-monospace,monospace}
+body #edicao #linhasEdit{border-top:var(--edge26);padding-top:10px}
+body #edicao #visOp{gap:12px}
+@media(max-width:1000px){body #prefs26{grid-template-columns:1fr 1fr}body #meu #tela{gap:6px;padding:6px}body #meu #tela>:is(#biblioteca,#editorial,#monitorVideo){padding:10px}}
+@media(max-width:800px){body #fluxo:not([hidden]),#acervo23>.row{grid-template-columns:1fr}body #meu #tela{grid-template-columns:1fr;overflow:visible}body #meu{height:auto;min-height:0}body #meu #biblioteca{max-height:300px}body #meu #monitorVideo{min-height:420px}body #meu #editorial{overflow:visible}#vazio26{grid-column:1}#barra .linha{flex-wrap:wrap}#barra .entrada{min-width:100%}#inicio19 .metrics24,#inicio26 #stats24{grid-template-columns:1fr 1fr}body #meu #barra .termos{flex-wrap:wrap}}
+@media(max-width:610px){body #prefs26{grid-template-columns:1fr}body #nav{flex-wrap:nowrap;overflow-x:auto}#nav button{flex-shrink:0}body #inicio19 #retomar19{padding:15px;gap:14px}#capa19{max-width:74px}body #inicio19 #recentes19{grid-template-columns:1fr 1fr}body #meu #editorial #decisoes{position:static!important}}
+@media(prefers-reduced-motion:reduce){body *{transition:none!important;animation:none!important}}
 </style>
