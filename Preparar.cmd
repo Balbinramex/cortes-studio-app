@@ -1,4 +1,8 @@
 @echo off
+if exist "%~dp0runtime\python.exe" (
+  call "%~dp0Cortes-Studio.cmd" %*
+  exit /b
+)
 setlocal
 cd /d "%~dp0"
 set "mudou="

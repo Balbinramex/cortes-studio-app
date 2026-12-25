@@ -21,6 +21,9 @@ if '--direto' not in sys.argv:
                     sys.exit(0)
         print('Não foi possível abrir a atualização. Iniciando a cópia original.')
 
+if Path(sys.executable).parent == Path(os.environ.get('CORTES_INICIO', raiz)) / 'runtime':
+    sys.exit(sp.call([sys.executable, '-B', '-X', 'utf8', str(raiz/'work/CortesLive/windows.py'), *teste]))
+
 env = raiz/'.venv'
 python = env/'Scripts'/'python.exe'
 if not python.exists():
