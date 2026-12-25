@@ -86,11 +86,24 @@ section{margin-top:10px}#review{overflow-wrap:anywhere}details{border-top:1px so
 <button id="celular">Gerar link</button> <button id="revogar">Revogar</button><output id="link"></output></details></div>
 </section>
 <section id="perfil" hidden class="box">
-<h2>Perfis</h2><div class="row"><select id="perfis"></select><button id="ativar">Ativar perfil</button><button id="excluir">Excluir</button></div>
-<p>O perfil ativo vale para os próximos cortes. Para desativá-lo, escolha “Sem perfil” e clique em “Ativar perfil”.</p>
-<div id="identidade" aria-live="polite"><strong id="perfilEstado"></strong><span id="perfilFotos"></span><span id="perfilVoz"></span></div>
-
-<form id="form"><details name="prefs22" open><summary><small>01</small>Pessoa e voz</summary><div id="pessoa22"></div><p>O filtro de voz seleciona falas semelhantes e as fotos orientam a câmera. Instale o modelo em Lives e entregas antes de ativar. Confira os cortes antes de aprovar. Sem uma referência clara, troque o áudio ou desligue o filtro.</p></details><details name="prefs22" ><summary><small>02</small>Legendas e marca</summary><div id="estilo"></div></details><details name="prefs22" ><summary><small>03</small>Tema e duração</summary><div id="filtros"></div></details><details name="prefs22" ><summary><small>04</small>Imagem e áudio</summary><div id="acabamento22"></div></details><button class="primary">Salvar e ativar</button></form></section>
+<div class="top25"><h2>Perfis</h2><span id="perfilEstado" role="status"></span><button id="off25">Desativar perfil</button></div>
+<div class="layout25">
+<div class="side25"><button id="novo25">＋ Novo perfil</button><select id="perfis" hidden aria-label="Perfil em edição"></select>
+<div id="lista25" role="group" aria-label="Perfis salvos"></div></div>
+<div class="edit25">
+<div class="top25"><h3 id="nome25"></h3><button id="ativar">Usar nos próximos cortes</button></div>
+<div id="info25"><span id="perfilFotos"></span><span id="perfilVoz"></span><span id="tempo25"></span></div>
+<div id="menu25" role="group" aria-label="Ajustes do perfil"><button aria-controls="pessoa25">Pessoa e voz</button><button aria-controls="marca25">Legendas e marca</button><button aria-controls="regras25">Cortes e temas</button><button aria-controls="final25">Imagem e áudio</button></div>
+<form id="form" novalidate>
+<fieldset id="pessoa25"><legend>Identificação</legend><div id="nomeCampo25"></div>
+<div class="refs25"><div><strong>Enquadramento</strong><p>As fotos orientam a câmera. Use até 8 imagens da mesma pessoa.</p><details><summary id="foto25">Adicionar fotos</summary><div id="fotos25"></div></details></div>
+<div><strong>Quem fala</strong><p>Use um áudio com apenas essa voz nos primeiros 12 segundos.</p><details><summary id="voz25">Adicionar áudio</summary><div id="audio25"></div></details><div id="filtrar25"></div></div></div>
+<details><summary>Ajustar câmera e zoom</summary><div class="cols25" id="pessoa22"></div></details></fieldset>
+<fieldset id="marca25" hidden><legend>Legendas e marca</legend><div class="cols25" id="estilo"></div></fieldset>
+<fieldset id="regras25" hidden><legend>Seleção dos cortes</legend><div class="cols25" id="filtros"></div></fieldset>
+<fieldset id="final25" hidden><legend>Acabamento</legend><div class="cols25" id="acabamento22"></div></fieldset>
+<div class="top25 foot25"><button type="button" id="excluir">Excluir perfil</button><output id="aviso25" role="status"></output><button id="save25" class="primary">Salvar e ativar</button></div></form>
+</div></div></section>
 <section id="fluxo" class="pair" hidden><div class="box"><details><summary>Conectar iPhone pelo Mac</summary>
 <p>Na mesma rede Wi-Fi de confiança, abra o endereço no Safari e insira o código em até 5 minutos. HTTP local sem criptografia. Acesso à revisão e edição por até 8 horas. Mantenha o painel aberto.</p>
 <button id="par">Conectar iPhone</button><button id="fimpar">Desligar</button><output id="cod"></output></details>
@@ -200,7 +213,7 @@ $('exit').onclick=async()=>{await chamar({acao:'fechar'});encerrado=true;$('play
 $('modelo').onclick=()=>chamar({acao:'modelo'})
 $('diag').onclick=async()=>txt('relatorio',await chamar({acao:'diagnostico'}))
 $('avisos').onclick=async()=>txt('status','Notification'in window&&await Notification.requestPermission()==='granted'?'Avisos ativados':'Avisos indisponíveis')
-const campos={nome:['Nome do perfil',''],estilo:['Legenda',['studio','limpo','impacto']],cor:['Destaque Studio','#267cff'],fonte:['Fonte TTF ou OTF',''],logo:['Logo PNG',''],tamanho:['Tamanho (%)',100],altura:['Altura (px)',1360],fotos:['Fotos · um caminho de arquivo por linha',''],voz:['Áudio de referência · primeiros 12 s com uma só voz',''],filtrar_voz:['Selecionar pela voz antes de gerar cortes',false],grupo:['Priorizar em grupo',false],zoom:['Zoom (%)',100],
+const campos={nome:['Nome do perfil',''],estilo:['Legenda',['studio','limpo','impacto']],cor:['Destaque Studio','#267cff'],fonte:['Fonte TTF ou OTF',''],logo:['Logo PNG',''],tamanho:['Tamanho (%)',100],altura:['Altura (px)',1360],fotos:['Fotos · um caminho de arquivo por linha',''],voz:['Caminho do áudio',''],filtrar_voz:['Filtrar falas por voz',false],grupo:['Priorizar esta pessoa em grupo',false],zoom:['Zoom (%)',100],
 tema:['Palavras do tema',''],tipo:['Tipo de fala',tipos],tom:['Tom do post',['Conversacional','Direto','Didático']],minimo:['Duração mínima (s)',15],maximo:['Duração máxima (s)',60],quantidade:['Limite por gravação',10],pulso:['Zoom em trechos de impacto',false],palavra:['Uma palavra por vez',false],apoio:['Imagem de apoio do banco local',false],correcao:['Contraste e saturação',false],audio:['Reduzir ruído e nivelar volume',false],economico:['Codificação econômica',false]}
 function preencher(p={}){
  let lado='estilo'
@@ -225,29 +238,96 @@ function configurar(){
  for(let n of Object.keys(dados.perfis||{}))$('perfis').add(new Option(n,n))
  $('perfis').value=dados.ativo||'';$('perfis').onchange();$('drive').value=dados.drive||''
 }
+let mudou25=false
+function aba25(id){
+ for(const b of $('menu25').children){
+  const alvo=b.getAttribute('aria-controls')
+  $(alvo).hidden=alvo!==id
+  b.setAttribute('aria-pressed',String(alvo===id))
+ }
+}
+for(const b of $('menu25').children)b.onclick=()=>aba25(b.getAttribute('aria-controls'))
+function escolher25(n){
+ if(mudou25&&!confirm('Descartar as alterações deste perfil?'))return
+ $('perfis').value=n;$('perfis').onchange()
+ if(!n)$('p_nome').focus()
+}
+$('novo25').onclick=()=>escolher25('')
 function resumoPerfil(){
- const nome=val('perfis')
- txt('perfilEstado','Em uso · '+(dados.ativo||'Sem perfil')+(nome!==dados.ativo&&nome?'  /  Editando · '+nome:''))
- txt('perfilFotos',val('p_fotos').split('\n').filter(x=>x.trim()).length+' fotos')
- txt('perfilVoz',$('p_filtrar_voz').checked?(val('p_voz').trim()?'Voz ativa · use um áudio com uma única pessoa e confira a autoria no corte':'Falta áudio'):'Filtro de voz desligado')
+ const nome=val('perfis'),ativo=dados.ativo||'',q=val('p_fotos').split('\n').filter(x=>x.trim()).length
+ const voz=val('p_voz').trim(),filtro=$('p_filtrar_voz').checked
+ txt('nome25',nome||'Novo perfil')
+ txt('perfilEstado',ativo?'Em uso · '+ativo:'Sem perfil ativo')
+ $('off25').hidden=!ativo
+ $('excluir').hidden=!nome
+ $('save25').hidden=!!nome&&!mudou25
+ $('ativar').hidden=!nome||nome===ativo||mudou25
+ txt('perfilFotos',q===1?'1 foto':q+' fotos')
+ txt('perfilVoz',filtro?(voz?'Filtro de voz ligado':'Falta áudio'):'Filtro de voz desligado')
+ txt('tempo25',val('p_minimo')+'–'+val('p_maximo')+' s')
+ txt('foto25',q?'Editar fotos':'Adicionar fotos')
+ txt('voz25',voz?'Editar áudio · '+voz.split(/[\\/]/).pop():'Adicionar áudio')
+ txt('aviso25',mudou25?(nome&&nome!==val('p_nome').trim()?'O novo nome salva uma cópia.':'Alterações não salvas'):'')
 }
 $('form').addEventListener('input',e=>{
+ mudou25=true
  if(e.target.id==='p_voz')$('p_filtrar_voz').checked=!!val('p_voz').trim()
  resumoPerfil()
 })
-$('perfis').onchange=()=>{preencher(dados.perfis?.[val('perfis')]||{});resumoPerfil()}
-async function salvar(d){await chamar({acao:'preferencias',...d});await atualizar();configurar()}
+$('perfis').onchange=()=>{
+ const nome=val('perfis')
+ preencher(dados.perfis?.[nome]||{})
+ for(const [chave,id] of Object.entries({nome:'nomeCampo25',fotos:'fotos25',voz:'audio25',filtrar_voz:'filtrar25'}))$(id).append($('p_'+chave).parentElement)
+ $('p_nome').maxLength=48;$('p_nome').placeholder='Ex. Podcast da Ana'
+ $('p_fotos').placeholder='Cole um caminho de arquivo por linha'
+ $('p_voz').placeholder='Cole o caminho do áudio'
+ $('lista25').replaceChildren()
+ for(const n of Object.keys(dados.perfis||{}).sort((a,b)=>a.localeCompare(b,'pt-BR'))){
+  const b=document.createElement('button'),i=document.createElement('i')
+  i.textContent=n.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase()
+  i.setAttribute('aria-hidden','true');b.append(i,n)
+  b.dataset.active=String(n===dados.ativo);b.setAttribute('aria-pressed',String(n===nome))
+  b.onclick=()=>escolher25(n);$('lista25').append(b)
+ }
+ for(const d of $('form').querySelectorAll('details'))d.open=false
+ mudou25=false;aba25('pessoa25');resumoPerfil()
+}
+async function salvar(d){
+ await chamar({acao:'preferencias',...d});await atualizar();configurar()
+}
+async function gravar25(d,msg){
+ $('perfil').inert=true
+ try{await salvar(d);txt('aviso25',msg)}
+ catch(e){txt('aviso25',e.message)}
+ finally{$('perfil').inert=false}
+}
+function erro25(k,msg){
+ const f=$('p_'+k);aba25(f.closest('fieldset').id)
+ const det=f.closest('details');if(det)det.open=true
+ txt('aviso25',msg);f.focus()
+}
 $('form').onsubmit=e=>{
  e.preventDefault()
- let perfil={}
- for(let k of Object.keys(campos)){
-  let f=$('p_'+k)
+ const nome=val('p_nome').trim()
+ if(!nome)return erro25('nome','Informe um nome para o perfil.')
+ if($('p_filtrar_voz').checked&&!val('p_voz').trim())return erro25('voz','Adicione o áudio ou desligue o filtro de voz.')
+ if(val('p_fotos').split('\n').filter(x=>x.trim()).length>8)return erro25('fotos','Use até 8 fotos.')
+ for(const [k,min,max] of [['zoom',100,160],['minimo',9,65],['maximo',9,65],['quantidade',1,100]]){
+  const n=Number(val('p_'+k))
+  if(!Number.isInteger(n)||n<min||n>max)return erro25(k,'Use um número inteiro de '+min+' a '+max+'.')
+ }
+ if(+val('p_minimo')>+val('p_maximo'))return erro25('maximo','A duração máxima deve ser igual ou maior que a mínima.')
+ if(nome!==val('perfis')&&Object.hasOwn(dados.perfis||{},nome)&&!confirm('Substituir o perfil “'+nome+'”?'))return
+ const perfil={}
+ for(const k of Object.keys(campos)){
+  const f=$('p_'+k)
   perfil[k]=k==='fotos'?f.value.split('\n'):f.type==='checkbox'?f.checked:f.type==='number'?+f.value:f.value
  }
- salvar({perfil})
+ gravar25({perfil},'Perfil salvo e ativo para os próximos cortes.')
 }
-$('ativar').onclick=()=>salvar({ativo:val('perfis')})
-$('excluir').onclick=()=>{if(val('perfis')&&confirm('Excluir este perfil?'))salvar({excluir:val('perfis')})}
+$('ativar').onclick=()=>gravar25({ativo:val('perfis')},'Perfil ativado.')
+$('off25').onclick=()=>{if(!mudou25||confirm('Descartar alterações e desativar o perfil?'))gravar25({ativo:''},'Perfil desativado.')}
+$('excluir').onclick=()=>{if(val('perfis')&&confirm('Excluir o perfil “'+val('perfis')+'” e descartar suas alterações?'))gravar25({excluir:val('perfis')},'Perfil excluído.')}
 $('sync').onclick=()=>{if(val('drive')&&confirm('Copiar todos os aprovados atuais e futuros para essa pasta? Pessoas com acesso poderão vê-los.'))salvar({drive:val('drive')})}
 $('off').onclick=()=>salvar({drive:''})
 async function atualizar(){
@@ -520,3 +600,45 @@ body dialog::backdrop{background:#02050d99;backdrop-filter:blur(7px)}
 .metrics24 strong{display:block;color:#fff;font-size:28px;letter-spacing:-1px;font-weight:620;font-variant-numeric:tabular-nums}
 .metrics24>*:nth-child(3) strong{color:#89e8c5}
 #stats24{grid-template-columns:1fr 1fr;margin:0 0 18px;gap:7px}#stats24 button{padding:10px;border-radius:13px}#stats24 strong{font-size:21px}body header{padding:14px;border-radius:20px}#list button{border-radius:12px}#nav{flex-wrap:wrap}</style>
+<style>
+#perfil [hidden]{display:none!important}
+body #perfil.box{max-width:1120px;margin:24px auto;padding:clamp(14px,2.5vw,32px);width:96%;background:linear-gradient(128deg,#252732c9,#13161fdb);border:1px solid #ffffff1a;border-radius:24px;--a25:var(--gold,#ffac77)}
+#perfil .top25,#info25,#menu25{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#perfil .top25 :is(h2,h3){margin:0 auto 0 0;font-size:24px;letter-spacing:-.04em;overflow-wrap:anywhere}
+#perfilEstado{color:#9be3bf;background:#61d69b12;padding:6px 12px;border-radius:18px;font-size:13px;overflow-wrap:anywhere}
+.layout25{display:grid;grid-template-columns:218px minmax(0,1fr);gap:28px;margin-top:22px;border-top:1px solid #ffffff15;padding-top:22px}
+.side25,.edit25{min-width:0}
+#lista25{max-height:56vh;overflow:auto;margin-top:12px}
+#perfil .side25 button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:13px;padding:10px;overflow-wrap:anywhere;white-space:normal}
+#perfil .side25 #novo25{justify-content:center;border-color:#ffffff29;color:var(--a25)}
+#perfil .side25 button:is(:hover,[aria-pressed=true]){background:#ffffff0c;border-color:#ffffff26}
+#lista25 i{font:600 13px system-ui;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#fcdfaa30,#ffffff0c);color:var(--a25);width:35px;height:35px;flex:none}
+#lista25 [data-active=true]:after{content:"";width:7px;height:7px;border-radius:50%;background:#87e4ba;margin-left:auto;flex:none}
+#info25{font-size:13px;color:#bec5d1;margin:9px 0 20px}
+#info25 span+span:before{content:"·";margin-right:10px}
+#menu25{gap:4px;padding:4px;background:#080a105c;border-radius:14px}
+#perfil #menu25 button{flex:auto;background:none;border:0;padding:10px 7px;color:#c7cbd5;font-size:13px}
+#perfil #menu25 button[aria-pressed=true]{color:var(--a25);background:#ffffff10;box-shadow:inset 0 1px #ffffff14}
+#perfil #form{display:block}
+#perfil fieldset{margin:20px 0;border:0;padding:0;min-width:0}
+#perfil legend{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#perfil .cols25,#perfil .refs25{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#perfil #form .refs25>div{min-width:0;background:#ffffff06;border:1px solid #ffffff15;padding:17px;border-radius:16px}
+#perfil #form .refs25 p{margin:6px 0 12px}
+#perfil #form details{background:none;border:0;padding:0;margin:0}
+#perfil #form summary{font-size:13px;color:var(--a25);padding:10px 0;overflow-wrap:anywhere}
+#perfil #form details>div{display:block;padding-bottom:8px}
+#perfil #form details>.cols25{display:grid}
+#perfil #form label{display:block;font-size:13px;color:#dce0eb;margin:0}
+#perfil #form label:has(input[type=checkbox]){display:flex;align-items:center;flex-direction:row-reverse;justify-content:flex-end;gap:9px;padding:10px 0}
+#perfil #form :is(input:not([type=checkbox]),select,textarea){width:100%;margin:6px 0 0;min-height:40px}
+#perfil #form input[type=color]{padding:4px}
+#perfil #form textarea{min-height:90px}
+#nomeCampo25{margin-bottom:16px}
+#perfil .foot25{position:sticky;bottom:0;z-index:2;background:#191c25f5;border-top:1px solid #ffffff15;padding:10px;border-radius:12px}
+#perfil :is(#excluir,#off25){background:none;color:#bec4cf;border:0;font-size:13px}
+#perfil #excluir:hover{color:#ffaaa6}
+#aviso25{flex:1;font-size:13px;overflow-wrap:anywhere;color:var(--a25)}
+@media(max-width:800px){.layout25{grid-template-columns:1fr;gap:18px}#lista25{display:flex;overflow:auto}#perfil #lista25 button{width:auto;flex:none;max-width:210px}#perfil #menu25 button{flex:1 0 40%}}
+@media(max-width:560px){#perfil .cols25,#perfil .refs25,#perfil #form details>.cols25{grid-template-columns:1fr}#perfil #save25{width:100%}}
+</style>
