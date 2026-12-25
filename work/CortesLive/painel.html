@@ -38,10 +38,10 @@ section{margin-top:10px}#review{overflow-wrap:anywhere}details{border-top:1px so
 #edicao #linhasEdit{max-height:22vh}
 @media(max-width:560px){#visLegenda{gap:10px}#visOp select{font-size:16px}#amostra{position:sticky;top:8px}}
 </style>
-<header><b><img src="Cortes-Studio.svg" width="42" height="42" alt="" style="vertical-align:middle"> <span>Cortes Studio</span></b><nav id="nav"><button data-tab="fila">Fila</button><button data-tab="perfil">Perfis</button><button data-tab="fluxo">Lives e entrega</button></nav><button id="exit">Encerrar painel</button></header>
+<header><b><img src="Cortes-Studio.svg" width="42" height="42" alt="" style="vertical-align:middle"> <span>Cortes Studio</span></b><nav id="nav"><button data-tab="fila">Revisão</button><button data-tab="perfil">Perfis</button><button data-tab="fluxo">Lives e entregas</button></nav><button id="exit">Encerrar painel</button></header>
 <div id="status" role="status">Abrindo biblioteca…</div>
 <section class="grid" id="fila">
-<div class="box"><h2>Seleção <em id="total"></em></h2>
+<div class="box"><div class="metrics24" id="stats24"></div><h2>Cortes <em id="total"></em></h2><p class="hint22">Escolha um corte, confira a legenda e o texto do post. Aprove para preparar a entrega ou arquive para ver depois.</p>
 <input id="busca" type="search" placeholder="Buscar tema ou frase" aria-label="Buscar">
 <div class="row"><select id="etapa"><option value="">Todas as etapas</option><option value="0">Em revisão</option><option value="1">Aprovados</option><option value="2">Arquivados</option></select><select id="marca"></select></div>
 <div class="pair"><label>Mínimo (s)<input id="de" type="number" min="0" value="0"></label><label>Máximo (s)<input id="ate" type="number" min="1" placeholder="Livre"></label></div>
@@ -50,12 +50,19 @@ section{margin-top:10px}#review{overflow-wrap:anywhere}details{border-top:1px so
 <div class="box"><video id="player" controls playsinline preload="metadata"></video><p id="detalhe">Gere um corte no aplicativo para começar.</p><small>Nota editorial de 0 a 100. Confira o contexto e quem está falando.</small></div>
 <div class="box" id="review" hidden><h2 id="titulo"></h2><p id="fala"></p>
 <div class="row"><button id="legendaReels">Sugerir para Reels</button><button id="legendaShorts">Sugerir para Shorts</button></div>
+<details id="mcpBox" style="margin:12px 0;border:1px solid #8886;border-radius:12px;padding:12px">
+<summary style="cursor:pointer;font-weight:600">Conectar assistente · MCP local</summary>
+<p>Compartilha títulos, falas, tempos e etapa de todos os cortes deste evento por até 1 hora. O assistente pode enviar esses dados ao provedor de IA. Conecte apenas clientes de confiança.</p>
+<div class="row"><button id="mcpOn">Permitir acesso por 1 hora</button><button id="mcpOff" hidden>Encerrar acesso</button><button id="mcpRead" hidden>Buscar sugestão de post</button></div>
+<output id="mcpMsg" aria-live="polite"></output>
+<div id="mcpKeys" hidden><label>Streamable HTTP<input readonly id="mcpUrl"></label><label>Token Bearer · cole apenas no cliente<input readonly type="password" id="mcpKey"></label><button id="mcpEndereco">Copiar endereço</button><button id="mcpCopy">Copiar token</button></div>
+</details>
 <section id="previaPost" hidden><small id="motivoPost"></small><output id="sugestaoPost"></output>
 <div class="row"><button id="usarPost">Usar no post</button><button id="copiarPost">Copiar sugestão</button><button id="fecharPost">Fechar</button></div></section>
 <label>Texto para publicação<textarea rows="5" id="post"></textarea></label>
-<div class="row"><button class="primary" data-stage="1">Aprovar</button><button data-stage="0">Salvar na fila</button><button data-stage="2">Arquivar</button><button id="copiar">Copiar texto</button></div>
+<div class="row"><button class="primary" data-stage="1">Aprovar</button><button data-stage="0">Salvar para revisar</button><button data-stage="2">Arquivar</button><button id="copiar">Copiar texto</button></div>
 <details id="ajustarLegenda"><summary>Editar legendas do vídeo</summary>
-<p>Toque no tempo para ouvir. Uma cópia é criada na fila, mantendo o áudio e o vídeo originais. Salve primeiro as mudanças no post.</p>
+<p>Toque no tempo para ouvir. Uma cópia é criada na lista de revisão, mantendo o áudio e o vídeo originais. Salve primeiro as mudanças no post.</p>
 <div id="visLegenda" hidden>
  <div id="amostra"><img id="quadroVis" alt="Prévia da legenda no vídeo" hidden><small id="estadoVis" role="status"></small></div>
  <div id="visOp">
@@ -79,23 +86,25 @@ section{margin-top:10px}#review{overflow-wrap:anywhere}details{border-top:1px so
 <button id="celular">Gerar link</button> <button id="revogar">Revogar</button><output id="link"></output></details></div>
 </section>
 <section id="perfil" hidden class="box">
-<h2>Perfis deste computador</h2><div class="row"><select id="perfis"></select><button id="ativar">Usar nas próximas gerações</button><button id="excluir">Excluir</button></div>
-<p>Escolha “Sem perfil” e ative para voltar aos controles da janela principal. Use caminhos completos de arquivos locais.</p>
-<form id="form"><div class="pair"><div id="estilo"></div><div id="filtros"></div></div><button class="primary">Salvar e ativar</button></form></section>
+<h2>Perfis</h2><div class="row"><select id="perfis"></select><button id="ativar">Ativar perfil</button><button id="excluir">Excluir</button></div>
+<p>O perfil ativo vale para os próximos cortes. Para desativá-lo, escolha “Sem perfil” e clique em “Ativar perfil”.</p>
+<div id="identidade" aria-live="polite"><strong id="perfilEstado"></strong><span id="perfilFotos"></span><span id="perfilVoz"></span></div>
+
+<form id="form"><details name="prefs22" open><summary><small>01</small>Pessoa e voz</summary><div id="pessoa22"></div><p>O filtro de voz seleciona falas semelhantes e as fotos orientam a câmera. Instale o modelo em Lives e entregas antes de ativar. Confira os cortes antes de aprovar. Sem uma referência clara, troque o áudio ou desligue o filtro.</p></details><details name="prefs22" ><summary><small>02</small>Legendas e marca</summary><div id="estilo"></div></details><details name="prefs22" ><summary><small>03</small>Tema e duração</summary><div id="filtros"></div></details><details name="prefs22" ><summary><small>04</small>Imagem e áudio</summary><div id="acabamento22"></div></details><button class="primary">Salvar e ativar</button></form></section>
 <section id="fluxo" class="pair" hidden><div class="box"><details><summary>Conectar iPhone pelo Mac</summary>
-<p>Na mesma rede Wi-Fi de confiança, abra o endereço no Safari e insira o código em até 5 minutos. HTTP local sem criptografia. Acesso à fila e edição por até 8 horas. Mantenha o painel aberto.</p>
+<p>Na mesma rede Wi-Fi de confiança, abra o endereço no Safari e insira o código em até 5 minutos. HTTP local sem criptografia. Acesso à revisão e edição por até 8 horas. Mantenha o painel aberto.</p>
 <button id="par">Conectar iPhone</button><button id="fimpar">Desligar</button><output id="cod"></output></details>
-<h2>Monitorar YouTube</h2>
-<p>Um canal ou link por linha. Captura uma transmissão por vez com o painel aberto. Use só conteúdo autorizado.</p>
+<small class="kicker">YOUTUBE</small><h2>Monitorar uma live</h2>
+<p>Cole um canal ou link por linha. Mantenha o painel aberto e capture apenas transmissões autorizadas, uma por vez.</p>
 <textarea id="canais" placeholder="https://www.youtube.com/@canal"></textarea>
-<label>Palavras-chave da live (opcional)<input id="termosLive" placeholder="liderança, ponto de virada"></label>
+<label>Palavras-chave da live (opcionais)<input id="termosLive" placeholder="liderança, ponto de virada"></label>
 <p>Separe por vírgulas. Para mudar a busca, pare e reinicie o monitoramento.</p>
 <button id="iniciar" class="primary">Monitorar</button> <button id="parar">Parar</button> <button id="avisos">Ativar avisos</button><output id="evento"></output>
-<h2>Duas câmeras</h2><p>Arquivos sincronizados desde o início, com um microfone isolado por pessoa. A câmera acompanha o áudio mais forte.</p>
-<label>Câmera A<input id="camA"></label><label>Câmera B<input id="camB"></label><button id="multicam">Criar montagem</button></div>
-<div class="box"><div class="public"><h2>Entrega de aprovados</h2><label>Pasta sincronizada do Google Drive<input id="drive"></label>
+<details><summary>Montagem com duas câmeras</summary><p>Arquivos sincronizados desde o início, com um microfone isolado por pessoa. A câmera acompanha o áudio mais forte.</p>
+<label>Câmera A<input id="camA"></label><label>Câmera B<input id="camB"></label><button id="multicam">Criar montagem</button></details></div>
+<div class="box"><small class="kicker">ENTREGA</small><h2>Destino dos cortes aprovados</h2><div class="public"><label>Pasta sincronizada do Google Drive<input id="drive"></label>
 <button id="sync">Ativar cópia</button> <button id="off">Desativar</button><output id="entrega"></output></div>
-<h2>Este computador</h2><button id="diag">Executar diagnóstico</button> <button class="public" id="modelo">Baixar modelo de voz</button><output id="relatorio"></output></div></section>
+<details><summary>Diagnóstico e recursos</summary><button id="diag">Executar diagnóstico</button> <button class="public" id="modelo">Baixar modelo de voz</button><output id="relatorio"></output></details></div></section>
 <script>
 const $=id=>document.getElementById(id),txt=(id,v)=>$(id).textContent=v,val=id=>$(id).value
 const tipos=['','Gancho','Contraponto','História','Impacto','Prática','Reflexão']
@@ -117,6 +126,11 @@ async function chamar(d){
 }
 window.addEventListener('unhandledrejection',e=>txt('status',e.reason.message))
 function listar(){
+ $('stats24').replaceChildren(...['Todos','Revisão','Aprovados','Arquivados'].map((nome,i)=>{
+  const b=document.createElement('button'),n=document.createElement('strong')
+  n.textContent=i?cortes.filter(x=>x.etapa===i-1).length:cortes.length
+  b.append(nome,n);b.onclick=()=>{$('etapa').value=i?String(i-1):'';listar()};return b
+ }))
  const norm=t=>t.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'')
  const itens=cortes.filter(m=>(!$('unicos').checked||!m.repetido)&&(!val('etapa')||+val('etapa')===m.etapa)&&
  (!val('marca')||m.marcas.includes(val('marca')))&&m.tempo>=+val('de')&&(!val('ate')||m.tempo<=+val('ate'))&&
@@ -186,12 +200,14 @@ $('exit').onclick=async()=>{await chamar({acao:'fechar'});encerrado=true;$('play
 $('modelo').onclick=()=>chamar({acao:'modelo'})
 $('diag').onclick=async()=>txt('relatorio',await chamar({acao:'diagnostico'}))
 $('avisos').onclick=async()=>txt('status','Notification'in window&&await Notification.requestPermission()==='granted'?'Avisos ativados':'Avisos indisponíveis')
-const campos={nome:['Nome do perfil',''],estilo:['Legenda',['studio','limpo','impacto']],cor:['Destaque Studio','#267cff'],fonte:['Fonte TTF ou OTF',''],logo:['Logo PNG',''],tamanho:['Tamanho (%)',100],altura:['Altura (px)',1360],fotos:['Fotos, uma por linha',''],voz:['Referência de voz opcional',''],grupo:['Priorizar em grupo',false],zoom:['Zoom (%)',100],
+const campos={nome:['Nome do perfil',''],estilo:['Legenda',['studio','limpo','impacto']],cor:['Destaque Studio','#267cff'],fonte:['Fonte TTF ou OTF',''],logo:['Logo PNG',''],tamanho:['Tamanho (%)',100],altura:['Altura (px)',1360],fotos:['Fotos · um caminho de arquivo por linha',''],voz:['Áudio de referência · primeiros 12 s com uma só voz',''],filtrar_voz:['Selecionar pela voz antes de gerar cortes',false],grupo:['Priorizar em grupo',false],zoom:['Zoom (%)',100],
 tema:['Palavras do tema',''],tipo:['Tipo de fala',tipos],tom:['Tom do post',['Conversacional','Direto','Didático']],minimo:['Duração mínima (s)',15],maximo:['Duração máxima (s)',60],quantidade:['Limite por gravação',10],pulso:['Zoom em trechos de impacto',false],palavra:['Uma palavra por vez',false],apoio:['Imagem de apoio do banco local',false],correcao:['Contraste e saturação',false],audio:['Reduzir ruído e nivelar volume',false],economico:['Codificação econômica',false]}
 function preencher(p={}){
  let lado='estilo'
  for(let [k,[rotulo,padrao]] of Object.entries(campos)){
-  if(k==='tema')lado='filtros'
+  lado=['nome','fotos','voz','filtrar_voz','grupo','zoom'].includes(k)?'pessoa22':
+  ['tema','tipo','tom','minimo','maximo','quantidade'].includes(k)?'filtros':
+  ['pulso','apoio','correcao','audio','economico'].includes(k)?'acabamento22':'estilo'
   let id='p_'+k,e=$(id)
   if(!e){
    let l=document.createElement('label')
@@ -200,7 +216,7 @@ function preencher(p={}){
    else if(e.tagName==='INPUT')e.type=typeof padrao==='boolean'?'checkbox':typeof padrao==='number'?'number':k==='cor'?'color':'text'
    l.append(rotulo,e);$(lado).append(l)
   }
-  if(e.type==='checkbox')e.checked=!!p[k]
+  if(e.type==='checkbox')e.checked=k==='filtrar_voz'?(p[k]??!!p.voz):!!p[k]
   else e.value=k==='fotos'?(p.fotos||[]).join('\n'):p[k]??(Array.isArray(padrao)?padrao[0]:padrao)
  }
 }
@@ -209,7 +225,17 @@ function configurar(){
  for(let n of Object.keys(dados.perfis||{}))$('perfis').add(new Option(n,n))
  $('perfis').value=dados.ativo||'';$('perfis').onchange();$('drive').value=dados.drive||''
 }
-$('perfis').onchange=()=>preencher(dados.perfis?.[val('perfis')]||{})
+function resumoPerfil(){
+ const nome=val('perfis')
+ txt('perfilEstado','Em uso · '+(dados.ativo||'Sem perfil')+(nome!==dados.ativo&&nome?'  /  Editando · '+nome:''))
+ txt('perfilFotos',val('p_fotos').split('\n').filter(x=>x.trim()).length+' fotos')
+ txt('perfilVoz',$('p_filtrar_voz').checked?(val('p_voz').trim()?'Voz ativa · use um áudio com uma única pessoa e confira a autoria no corte':'Falta áudio'):'Filtro de voz desligado')
+}
+$('form').addEventListener('input',e=>{
+ if(e.target.id==='p_voz')$('p_filtrar_voz').checked=!!val('p_voz').trim()
+ resumoPerfil()
+})
+$('perfis').onchange=()=>{preencher(dados.perfis?.[val('perfis')]||{});resumoPerfil()}
 async function salvar(d){await chamar({acao:'preferencias',...d});await atualizar();configurar()}
 $('form').onsubmit=e=>{
  e.preventDefault()
@@ -353,5 +379,144 @@ $('corrigir').onclick=async()=>{
  }finally{$('corrigir').disabled=false}
 }
 </script>
+<script>
+;(()=>{
+ let timer
+ function limpar(){
+   clearTimeout(timer)
+   $('mcpKeys').hidden=true
+   $('mcpKey').value=$('mcpUrl').value=''
+ }
+ async function comando(op){
+   const id=atual
+   try {
+     const r=await chamar({acao:'mcp',op,id})
+     if(op!=='ler'){
+       $('mcpOn').hidden=!!r.evento
+       $('mcpOff').hidden=$('mcpRead').hidden=!r.evento
+     }
+     if(!r.evento && op!=='ler'){limpar();txt('mcpMsg','Desligado');return}
+     if(op==='ler'){
+       if(id!==atual)return
+       if(!r.post)return txt('mcpMsg','Nenhum rascunho disponível para este corte.')
+       txt('motivoPost','Sugestão do assistente · confira com a fala')
+       txt('sugestaoPost',r.post)
+       $('previaPost').hidden=false
+       $('previaPost').scrollIntoView({block:'nearest'})
+       txt('mcpMsg','Confira a sugestão antes de usar.')
+       return
+     }
+     txt('mcpMsg','Evento conectado · '+r.evento)
+     if(r.url){
+       $('mcpKeys').hidden=false
+       $('mcpUrl').value=r.url
+       $('mcpKey').value=r.token
+       timer=setTimeout(()=>{limpar();$('mcpOn').hidden=false;$('mcpOff').hidden=$('mcpRead').hidden=true;txt('mcpMsg','Sessão expirada')},3600000)
+     }
+   }catch(e){txt('mcpMsg',e.message)}
+ }
+ $('mcpEndereco').onclick=async()=>{
+  try{await navigator.clipboard.writeText(val('mcpUrl'));txt('mcpMsg','Endereço copiado. Configure o token separadamente.')}
+  catch{$('mcpUrl').select();txt('mcpMsg','Copie o endereço selecionado.')}
+ }
+ $('mcpOn').onclick=()=>{
+  const item=cortes.find(x=>x.id===atual)
+  if(!item)return txt('mcpMsg','Selecione um corte do projeto atual antes de conectar.')
+  if(confirm('Compartilhar com o assistente os cortes do evento de “'+item.titulo+'” por até uma hora? O cliente pode enviar esses dados ao provedor de IA.'))comando('ligar')
+ }
+ $('mcpOff').onclick=()=>comando('desligar')
+ $('mcpRead').onclick=()=>comando('ler')
+ $('mcpBox').ontoggle=()=>{if($('mcpBox').open)comando('estado')}
+ $('mcpCopy').onclick=async()=>{
+   try{await navigator.clipboard.writeText(val('mcpKey'));txt('mcpMsg','Token copiado. Não cole no chat.')}
+   catch{ $('mcpKey').type='text';$('mcpKey').select();txt('mcpMsg','Copie a seleção e feche esta seção.')}
+ }
+ $('mcpKey').onblur=()=>{$('mcpKey').type='password'}
+})()
+</script>
 <!--extensao-->
+<style>
+header #nav{display:flex;align-items:center;padding:4px;border:1px solid #ffffff16;background:linear-gradient(130deg,#ffffff09,#ffffff02),#121318;border-radius:15px;gap:3px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin;max-width:100%;min-width:0}
+#nav button{display:inline-flex;gap:7px;align-items:center;justify-content:center;border-radius:11px;border:1px solid transparent;color:#c4c7cf;background:transparent;white-space:nowrap;padding:8px 12px;font-size:13px;letter-spacing:-.15px;transition:background .16s,color .16s}
+#nav button:hover{background:#ffffff0d;color:white}
+#nav button.on{background:linear-gradient(120deg,var(--gold,#ff914c),#ffc091);color:#191615;box-shadow:0 2px 6px #0003;font-weight:680}
+#nav svg{pointer-events:none;flex:none}
+#nav button:focus-visible,#mcpBox summary:focus-visible{outline:2px solid var(--gold,#ff914c);outline-offset:-2px}
+#perfil{max-width:1060px;margin:22px auto;padding:clamp(16px,3vw,32px);background:radial-gradient(ellipse at 95% 0,#ffffff08,transparent 46%),#17181c}
+#perfil h2{letter-spacing:-.7px;font-size:23px;margin:0 0 16px}
+#perfil #ativar,#mcpOn{background:var(--gold,#ff9956);color:#1b1612;border-color:transparent}
+#perfil #excluir{background:transparent;color:#ffa59a}
+#perfil #identidade{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:16px 0;padding:13px;border:1px solid #ffffff16;background:#101115;border-radius:12px}
+#identidade span{padding:5px 10px;background:#ffffff09;border-radius:7px;color:#ced1d8;font-size:12px}
+#identidade strong{color:var(--gold,#ff9956);margin-right:auto;overflow-wrap:anywhere}
+#perfil #estilo,#perfil #filtros{border-top:1px solid #ffffff18;padding-top:15px}
+#perfil #estilo:before,#perfil #filtros:before{display:block;font-weight:650;font-size:16px;margin-bottom:12px;content:"Pessoa e identidade visual"}
+#perfil #filtros:before{content:"Seleção e edição"}
+#mcpBox{background:#111318}#mcpBox summary{color:var(--gold,#ff9956)}
+@media(max-width:1080px){#nav button{padding:7px 9px}#nav svg{display:none}}
+@media(max-width:760px){body header{flex-wrap:wrap;height:auto;padding:10px;gap:8px}header #nav{order:5;width:100%;margin:0}#perfil .pair{grid-template-columns:1fr}#nav button{flex:1}}
+</style>
+<script>
+window.addEventListener('DOMContentLoaded',()=>{
+ const paths={inicio19:'M3 10L12 3L21 10V21H15V14H9V21H3Z',meu:'M3 4H21V17H3ZM9 21H15M12 17V21M10 8L15 11L10 14Z',fila:'M4 5H20M4 12H14M4 19H11M16 15L18 17L22 12',perfil:'M16 8A4 4 0 1 1 8 8A4 4 0 1 1 16 8M4 21C4 12 20 12 20 21',fluxo:'M8 6Q2 12 8 18M16 6Q22 12 16 18M5 3Q-3 12 5 21M19 3Q27 12 19 21M14 12A2 2 0 1 1 10 12A2 2 0 1 1 14 12'}
+ for(const btn of document.querySelectorAll('#nav button[data-tab]')){
+  const path=paths[btn.dataset.tab]
+  if(path)btn.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>')
+ }
+})
+</script>
+
 </html>
+
+<style>
+#perfil #estilo:before,#perfil #filtros:before{display:none}
+#perfil #form details,#fluxo details{background:#111217;border:1px solid #ffffff15;border-radius:15px;padding:0 18px;margin:10px 0}
+#perfil #form details[open],#fluxo details[open]{padding-bottom:18px;border-color:#ffffff32}
+#perfil summary,#fluxo summary{display:flex;align-items:center;gap:12px;cursor:pointer;padding:16px 0;font-size:15px;font-weight:620;list-style:none}
+#perfil summary::-webkit-details-marker,#fluxo summary::-webkit-details-marker{display:none}
+#perfil summary:after,#fluxo summary:after{content:'+';margin-left:auto;color:var(--gold,#ffa469);font-size:19px}
+#perfil details[open]>summary:after,#fluxo details[open]>summary:after{content:'−'}
+#perfil summary small,.kicker{color:var(--gold,#ffa469);font:600 11px system-ui;letter-spacing:1.4px}
+#perfil #form details>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px;border:0;padding:0}
+#form label{min-width:0;margin:0}#form label:has(textarea),#form label:has(#p_voz){grid-column:1/-1}
+#perfil #form>button{margin-top:10px;padding:12px 24px}
+#perfil p,#fluxo p,.hint22{font-size:13px;line-height:1.55;color:#b4b6c1}
+#fluxo:not([hidden]){display:grid;max-width:1140px;margin:24px auto;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start;gap:20px;padding:0 16px}
+#fluxo .box{padding:24px;border-radius:20px;background:linear-gradient(145deg,#202126,#141519);border:1px solid #ffffff16}
+#fluxo h2{letter-spacing:-.5px;margin:7px 0 12px}#fluxo #canais{min-height:92px;padding:14px}
+#fluxo button{margin:4px 3px 4px 0}#fluxo label{margin:14px 0 6px}
+#fluxo .public{margin-bottom:20px}
+#inicio19 #retomar19{background:radial-gradient(ellipse at 5% 0,#63472480,transparent 68%),linear-gradient(125deg,#2b251e,#17181d);padding:22px;gap:24px}
+#inicio19 #atalhos19 b{font-size:24px;line-height:1;letter-spacing:-1px}
+#inicio19 #atalhos19 button:not(#retomar19){display:flex;align-items:center;justify-content:space-between}
+#inicio19 #recentes19 button{padding:10px 10px 16px;color:#aeadb5;min-width:0}
+#recentes19 button strong{color:#faf9f7;font-size:14px}
+#inicio19 button{transition:transform .18s,border-color .18s}#inicio19 button:hover{transform:translateY(-2px)}
+#barra .entrada:focus-within{border-color:var(--gold);box-shadow:0 0 0 3px #efcc8014}
+#meu #biblioteca,#meu #editorial{background:linear-gradient(160deg,#1c1d22,#131418);border-color:#ffffff14}
+#meu #grupos{padding:4px;background:#0e0f12;border-radius:12px}
+#grupos button.on{background:#302a21;color:var(--gold)}
+@media(max-width:780px){#perfil #form details>div,#fluxo:not([hidden]),#inicio19 #atalhos19{grid-template-columns:1fr}#inicio19 #recentes19{grid-template-columns:repeat(2,minmax(0,1fr))}#inicio19 #retomar19{gap:12px;padding:14px}}
+</style>
+
+<style>
+:root{--luz:var(--gold,#ffab78);--vidro:linear-gradient(135deg,#ffffff0f,transparent 75%),#171b25b8;--borda:1px solid #e8eeff21;color-scheme:dark}
+html body{background:radial-gradient(ellipse at 8% 0%,#69463255,transparent 42%),radial-gradient(ellipse at 94% 14%,#354c8259,transparent 50%),#0c0e15 fixed;background-attachment:fixed;min-height:100vh}
+body header,body #barra{background:#11152193;border-bottom:var(--borda);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+#nav{background:#080b124d;border:var(--borda);padding:4px;border-radius:16px;gap:3px}
+#nav button{border:1px solid transparent;border-radius:12px;color:#c9ceda;background:transparent}
+#nav button.on,#nav button:hover{background:#ffffff13;color:var(--luz);border-color:#ffffff21;box-shadow:inset 0 1px #ffffff0d}
+body :is(#fila,#fluxo) .box,body #perfil,body #mcpBox,body #disco .dc,body .grade23 button,body #recentes19 button,body #atalhos19 button,.metrics24>*{background:var(--vidro);border:var(--borda);box-shadow:inset 0 1px #ffffff0d,0 8px 26px #0002;border-radius:20px}
+body #perfil,body #fluxo .box{padding:clamp(16px,2vw,30px)}
+body :is(#perfil,#fluxo) h2{letter-spacing:-.04em;font-size:23px}
+body :is(#perfil,#fluxo) details{border-top:var(--borda);margin-top:16px;padding-top:5px}
+body :is(#perfil,#fluxo) summary{color:#e1e4ed}
+body button:focus-visible,body input:focus-visible,body select:focus-visible{outline:2px solid var(--luz);outline-offset:2px}
+body :is(#perfil,#fluxo,#acervo23,#barra) :is(input:not([type=checkbox],[type=color],[type=range]),select,textarea){background:#080c157a;border:var(--borda);border-radius:12px;padding:11px 13px}
+body dialog,body dialog#disco,body dialog#diag48{background:#171b25f5!important;border:var(--borda)!important;border-radius:24px!important;box-shadow:0 32px 100px #0009;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+body dialog::backdrop{background:#02050d99;backdrop-filter:blur(7px)}
+.metrics24{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:22px 0}
+.metrics24>*{padding:17px;text-align:left;min-width:0;font-size:13px;color:#c4cad8}
+.metrics24 strong{display:block;color:#fff;font-size:28px;letter-spacing:-1px;font-weight:620;font-variant-numeric:tabular-nums}
+.metrics24>*:nth-child(3) strong{color:#89e8c5}
+#stats24{grid-template-columns:1fr 1fr;margin:0 0 18px;gap:7px}#stats24 button{padding:10px;border-radius:13px}#stats24 strong{font-size:21px}body header{padding:14px;border-radius:20px}#list button{border-radius:12px}#nav{flex-wrap:wrap}</style>

@@ -8,7 +8,7 @@ for script in icone packicon; do
   xcrun swift -module-cache-path "$PWD/work/clang" "work/app/$script.swift"
 done
 cp work/app/App.icns "$dest/Resources/"
-cp work/CortesLive/{sincronia,telefone,acesso_youtube,corrigir,panda,redacao,palavras,curadoria,montagem,painel,locutor,windows,atualizar,live,editorial,estilos,motion,pagina,foco,arquivo,referencia,reprise,sequencia,banco,camadas}.py work/CortesLive/{Iniciar.command,editor.txt,telefone.html,painel.html,Cortes-Studio.svg} "$dest/Resources/Motor/"
+cp work/CortesLive/{ponte_mcp,sincronia,telefone,acesso_youtube,corrigir,panda,redacao,palavras,curadoria,montagem,painel,locutor,windows,atualizar,live,editorial,estilos,motion,pagina,foco,arquivo,referencia,reprise,sequencia,banco,camadas}.py work/CortesLive/{Iniciar.command,editor.txt,telefone.html,painel.html,Cortes-Studio.svg} "$dest/Resources/Motor/"
 python3 work/CortesLive/atualizar.py manifesto > "$dest/Resources/Motor/origem.json"
 cat > "$dest/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>

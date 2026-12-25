@@ -14,6 +14,8 @@ MOTOR=Path(__file__).resolve().parent
 
 def perfil(d):
     p={k:str(d.get(k,'')).strip() for k in ('nome','cor','estilo','fonte','logo','tema','tipo','tom','voz')}
+    p['filtrar_voz']=d.get('filtrar_voz',bool(p['voz'])) is True
+    if p['filtrar_voz'] and not p['voz']:raise ValueError('Adicione um áudio de referência ou desmarque o filtro de voz.')
     if not p['nome'] or len(p['nome'])>48:raise ValueError('Dê um nome curto ao perfil.')
     for k in ('grupo','audio','pulso','correcao','palavra','apoio','economico'):
         p[k]=d.get(k) is True
@@ -381,7 +383,11 @@ class Pagina(BaseHTTPRequestHandler):
                 valor=m.revisao(s.alvo,1);s.vence=0
             else:
                 m.ultimo=time.monotonic()
-                valor=m.agir(d)
+                if d.get('acao')=='mcp':
+                    if s.server_address[0]!='127.0.0.1':return self.send_error(403)
+                    from ponte_mcp import acao
+                    valor=acao(m,d)
+                else:valor=m.agir(d)
             self.responder(json.dumps({'valor':valor}).encode())
         except Exception as e:
             msg=str(e) if isinstance(e,ValueError) else 'Não foi possível concluir. Confira os arquivos, o espaço e as dependências.'

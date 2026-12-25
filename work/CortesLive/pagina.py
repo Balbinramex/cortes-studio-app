@@ -117,6 +117,9 @@ def acompanhar(url,rodar,log,esperar=time.sleep):
             log(str(e));continue
         if fonte.qualidade: log('Formato selecionado',fonte.qualidade)
         ok=rodar(fonte,tentativa)
+        if not web and not ok and url.startswith(('http://','https://')) and urlsplit(url).path.lower().endswith('.m3u8'):
+            log('Falha no fluxo HLS. Verificando a conexão.')
+            continue
         if not web:
             if not ok: raise SystemExit('Captura interrompida. Confira a fonte e os codecs.')
             return

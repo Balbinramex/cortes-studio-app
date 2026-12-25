@@ -91,6 +91,8 @@ class Busca(unittest.TestCase):
                         wait=Mock(return_value=0),poll=Mock(return_value=0))
         def acompanhar(url, rodar, log, esperar):
             rodar(Mock(entrada=Mock(return_value=[])),0)
+            # O provedor repetiu os últimos segmentos após reconectar.
+            rodar(Mock(entrada=Mock(return_value=[])),1)
         with tempfile.TemporaryDirectory() as tmp, patch('live.acompanhar',acompanhar), \
                 patch('live.sp.Popen',captura), patch('live.listen',ouvir), \
                 patch('sys.argv',['live.py','https://example.org/live.m3u8','--saida',tmp,

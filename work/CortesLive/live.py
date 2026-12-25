@@ -138,6 +138,12 @@ def choose(w,now,editor):
         except (sp.SubprocessError,ValueError,KeyError,TypeError):
             print('Falha na seleção editorial. Janela mantida para revisão.',flush=True)
 
+def repeticao_retomada(tokens,anteriores,inicio):
+    if not anteriores or inicio>90 or len(tokens)<8:return False
+    from difflib import SequenceMatcher
+    return any(SequenceMatcher(None,anterior,tokens,autojunk=False).ratio()>=.94
+               for anterior in anteriores)
+
 def main():
     p=argparse.ArgumentParser(description='Cortes verticais para revisão, sem publicação.')
     p.add_argument('fonte',help='Página pública ao vivo, arquivo ou URL HLS com vídeo e áudio')
@@ -191,6 +197,8 @@ def main():
     if not 0<=args.centro<=1: p.error('Centro inválido')
     source=args.fonte if args.fonte.startswith(('https://','http://')) else str(Path(args.fonte).resolve(strict=True))
     out=args.saida.resolve()/(time.strftime('%Y%m%d-%H%M%S')+f'-{os.getpid()}')
+    from collections import deque
+    recentes=deque(maxlen=16)
     total_skip=[0]
     total=0
     ready=0
@@ -236,7 +244,12 @@ def main():
                 if args.grupo:
                     positions=trajeto(samples,0,end-begin)
                     if args.zoom>100:vertical=trajeto(samples,0,end-begin,eixo=4)
-                if not result['passou']:
+                if not result['passou'] and voz_live is not None:
+                    center=result['centro']=.5
+                    positions=vertical=None
+                    log('Voz semelhante • conferir enquadramento')
+                    choice=(*choice[:2],choice[2]+' • conferir enquadramento',*choice[3:])
+                elif not result['passou']:
                     log('Fora da seleção visual •',result['motivo']);return False
                 center=result['centro']
             from curadoria import passa,repetido
@@ -247,6 +260,7 @@ def main():
                    estilo=args.visual,positions=positions,vertical=vertical,zoom=args.zoom,perfil=args.perfil)
             from montagem import publicar_local
             meta=publicar_local(dest,(args.pessoa+" • conferir voz • " if ref else "")+label,begin,choice[2],args.demonstracao,choice[3:],args.perfil)
+            recentes.append(tuple(palavras.tokens(texto(selected))))
             log('Para revisar',dest.name,choice[2],round(begin,2),round(end,2),'•',sum(meta['scores']),'/ 100')
         finally:
             tmp.cleanup()
@@ -257,8 +271,14 @@ def main():
         if stopping.is_set(): raise KeyboardInterrupt
         out.mkdir(parents=True,exist_ok=True)
         log('Iniciando captura',tentativa+1)
-        return capturar(fonte)
-    def capturar(fonte):
+        # Aguarde os renders antes de comparar com a próxima conexão.
+        if tentativa:check_jobs(wait=True)
+        return capturar(fonte,tuple(recentes) if tentativa else ())
+    voz_live=None
+    def capturar(fonte,anteriores):
+        nonlocal voz_live
+        from locutor import alvo,blocos_voz,fala_compativel
+        voz_live=alvo(args.perfil)
         nonlocal total
         with tempfile.TemporaryDirectory(dir=out) as d:
             folder=Path(d)
@@ -311,6 +331,23 @@ def main():
                     begin=max(0,selected[0][0]-.18)
                     end=min(now,selected[-1][1]+.22)
                     spans=[x for x in parts if x[2]>begin and x[1]<end]
+                    if voz_live is not None:
+                        src='concat:'+'|'.join(str(folder/x[0]) for x in spans)
+                        blocos=list(blocos_voz(src,voz_live,end-begin,lambda:None,begin-spans[0][1]))
+                        trecho,termos=fala_compativel(selected,blocos,begin,args.gatilhos)
+                        if not trecho:
+                            log('Voz incompatível ou insuficiente para confirmar o trecho')
+                            used=selected[-1][0]
+                            continue
+                        if termos:
+                            selected=trecho
+                            begin,end=selected[0][0],selected[-1][1]
+                            spans=[x for x in spans if x[2]>begin and x[1]<end]
+                            choice=(i,j,'Palavra-chave • '+', '.join(termos)+' • conferir voz')
+                    if repeticao_retomada(palavras.tokens(texto(selected)),anteriores,begin):
+                        log('Trecho já exportado antes da reconexão')
+                        used=selected[-1][0]
+                        continue
                     total+=1
                     dest=out/f'corte-{total:03}'
                     tmp=tempfile.TemporaryDirectory(dir=out,prefix='export-')

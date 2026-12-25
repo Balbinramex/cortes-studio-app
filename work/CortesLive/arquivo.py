@@ -93,6 +93,8 @@ def processar(paths,ref,args,out,log,check,listen,choose,merge):
     perfil=getattr(args,"perfil",{})
     gatilhos=getattr(args,'gatilhos',{})
     por_lista=bool(perfil or gatilhos)
+    from locutor import alvo,blocos_voz,intervalos_voz
+    voz=None if args.somente_triagem else alvo(perfil)
     for ix,path in enumerate(paths,1):
         check()
         log('Vídeo',ix,'de',len(paths),'·',path.name[:65])
@@ -103,13 +105,18 @@ def processar(paths,ref,args,out,log,check,listen,choose,merge):
             if not math.isfinite(duration) or duration<9 or not {'video','audio'}<={s['codec_type'] for s in probe['streams']}:
                 registrar(path,'Sem áudio, vídeo ou duração suficiente');continue
             samples=None
-            if ref:
+            if voz is not None:
+                log('Buscando a voz do perfil antes de transcrever')
+                zones=list(intervalos_voz(blocos_voz(path,voz,duration,check)))
+                if not zones:
+                    registrar(path,'Sem voz compatível. Confira a referência do perfil.');continue
+            elif ref:
                 from referencia import frames,medir,criterio,trajeto
                 log('Comparando com as fotos de referência')
                 samples=medir(ref,frames(path,FF,fast=not args.grupo),check)
                 if not args.grupo and (len(samples)<duration*.7 or (duration<80 and len(set(v[0] for v in samples))<4 and max((v[0] for v in samples),default=0)>.43)):
                     samples=medir(ref,frames(path,FF,fast=False),check)
-            zones=list(planos(duration,samples))
+            if voz is None:zones=list(planos(duration,samples))
             if not zones:
                 registrar(path,'Fora da seleção visual',avaliacao=criterio(samples));continue
             def evidence(a,b):
@@ -173,7 +180,19 @@ def processar(paths,ref,args,out,log,check,listen,choose,merge):
                                         anterior[2]+='.'
                                 cue[-1][2]=cue[-1][2].rstrip(',')+'.'
                             positions=vertical=None
-                            if args.grupo:
+                            if voz is not None:
+                                method+=' • voz semelhante, revisar'
+                                if ref:
+                                    from referencia import frames,medir,criterio,trajeto
+                                    trecho=medir(ref,frames(path,FF,start,end-start,fast=False),check)
+                                    result=criterio(trecho)
+                                    if result['passou'] and args.grupo:
+                                        positions=trajeto(trecho,0,end-start)
+                                        if args.zoom>100:vertical=trajeto(trecho,0,end-start,eixo=4)
+                                    if not result['passou']:
+                                        result['centro']=.5
+                                        method+=' • conferir enquadramento'
+                            elif args.grupo:
                                 trecho=samples[int(start):math.ceil(end)]
                                 positions=trajeto(trecho,start,end-start)
                                 if args.zoom>100:vertical=trajeto(trecho,start,end-start,eixo=4)
@@ -182,7 +201,7 @@ def processar(paths,ref,args,out,log,check,listen,choose,merge):
                                    vertical=vertical,zoom=args.zoom,perfil=perfil)
                             name=(args.pessoa+' • conferir voz • ' if ref else '')+(args.rotulo if (args.reprise or hasattr(args,"deslocamento")) and args.rotulo else path.stem)
                             from montagem import publicar_local
-                            publicar_local(dest,name,start+getattr(args,"deslocamento",0),method+(' • semelhança visual' if ref else ''),args.demonstracao,pick[3:],perfil)
+                            publicar_local(dest,name,start+getattr(args,"deslocamento",0),method+(' • semelhança visual' if ref and result['passou'] else ''),args.demonstracao,pick[3:],perfil)
                             total+=1
                             registrar(path,'Para revisar '+dest.name,inicio=start,fim=end,avaliacao=result)
                             prev=end

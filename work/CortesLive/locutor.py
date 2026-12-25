@@ -39,8 +39,10 @@ def rede():
     return ort.InferenceSession(str(caminho()),opt,providers=['CPUExecutionProvider'])
 
 def vetor(path):
+    return assinatura(audio(path))
+
+def assinatura(x):
     import kaldi_native_fbank as knf
-    x=audio(path)
     if len(x)<48000 or np.std(x)<60:raise ValueError('Escolha pelo menos 3 segundos de voz audível.')
     config=knf.FbankOptions()
     config.frame_opts.dither=0
@@ -51,6 +53,64 @@ def vetor(path):
     mat-=mat.mean(axis=0)
     v=rede().run(None,{'feats':mat[None]})[0][0]
     return v/(np.linalg.norm(v)+1e-9)
+
+
+# Semelhança acústica é uma pista para revisão, não confirmação de identidade.
+def alvo(perfil):
+    if not perfil.get('voz') or perfil.get('filtrar_voz') is False:return None
+    try:
+        return vetor(perfil['voz'])
+    except Exception as exc:
+        raise SystemExit('Filtro de voz indisponível. Confira o modelo e a referência ou desative o filtro em Perfis.') from exc
+
+def blocos_voz(path,referencia,duracao,check,inicio=0):
+    cmd=[FF,'-v','error','-nostdin','-i',str(path),'-ss',str(inicio),'-t',str(duracao),
+         '-vn','-ar','16000','-ac','1','-f','s16le','-']
+    with sp.Popen(cmd,stdout=sp.PIPE,stderr=sp.DEVNULL) as proc:
+        try:
+            t=0
+            while t<duracao:
+                check()
+                # Preserve pelo menos três segundos na última janela.
+                janela=3 if duracao-t>=6 else duracao-t
+                raw=proc.stdout.read(max(1,round(janela*16000))*2)
+                if not raw:break
+                x=np.frombuffer(raw,dtype='<i2').astype('float32')
+                fim=min(duracao,t+len(x)/16000)
+                sim=-1 if len(x)<48000 or np.std(x)<60 else float(referencia@assinatura(x))
+                yield t,fim,sim
+                t=fim
+        except BaseException:
+            if proc.poll() is None:proc.kill()
+            raise
+        if proc.wait()!=0:raise ValueError('Áudio incompleto na análise de voz.')
+
+def intervalos_voz(blocos,minimo=9):
+    inicio=None
+    for a,b,s in blocos:
+        if inicio is not None and a>fim+.05:
+            if fim-inicio>=minimo:yield inicio,fim
+            inicio=None
+        if s>=.24:
+            if inicio is None:inicio=a
+            fim=b
+        elif inicio is not None:
+            if fim-inicio>=minimo:yield inicio,fim
+            inicio=None
+    if inicio is not None and fim-inicio>=minimo:yield inicio,fim
+
+def fala_compativel(falas,blocos,offset,gatilhos):
+    """Nunca una pessoas separadas por uma janela incompatível."""
+    from palavras import ocorrencias
+    candidatas=[]
+    for a,b in intervalos_voz(blocos):
+        trecho=[x for x in falas if offset+a<=x[0] and x[1]<=offset+b+.001]
+        if not trecho:continue
+        termos=list(dict.fromkeys(n for _,_,n in ocorrencias(trecho,gatilhos or {})))
+        if gatilhos and not termos:continue
+        if not gatilhos and len(trecho)!=len(falas):continue
+        candidatas.append((trecho,termos))
+    return max(candidatas,key=lambda v:len(v[0]),default=([],[]))
 
 def comparar(ref,base):
     sim=float(vetor(ref)@vetor(base))
