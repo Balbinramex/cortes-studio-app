@@ -595,8 +595,10 @@ $('corrigir').onclick=async()=>{
  $('corrigir').disabled=true
  try{
   const novo=await salvarVis(()=>chamar({acao:'corrigir',id,alteracoes,arquivarAnterior:$('arquivar13').checked,aparencia:estiloVis()}))
+  if(atual===id)$('ajustarLegenda').open=false
   $('unicos').checked=false;await atualizar()
-  if(atual===id)selecionar(cortes.find(x=>x.id===novo))
+  const salvo=cortes.find(x=>x.id===novo)
+  if(atual===id&&salvo)selecionar(salvo)
   txt('status','Nova versão salva. O original foi preservado.')
  }finally{$('corrigir').disabled=false}
 }
