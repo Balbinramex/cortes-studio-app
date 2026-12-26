@@ -3,8 +3,9 @@ import re, tempfile, time, os, shutil
 from pathlib import Path
 from uuid import uuid4
 from curadoria import ler, salvar
-from montagem import finalizar, publicar_local
-from estilos import Estilo,fonte_da_sessao,copiar_fonte
+from montagem import finalizar, publicar_local, letreiros, fontes_render
+from titulos import TITULOS,validar_titulo
+from estilos import Estilo,fonte_da_sessao
 
 def linhas(base):
     w=ler(base.with_suffix('.json'))
@@ -56,19 +57,32 @@ def preferencias(raiz,base):
     p=visual(base)
     return dict(estilo=p.get('estilo','studio'),cor=p.get('cor'),altura=p.get('altura',1250),
                 tamanho=p.get('tamanho',100),palavra=bool(p.get('palavra')),realce=bool(p.get('realce')),fonte='original',
-                fontes=list(fontes(raiz,base)))
+                fontes=list(fontes(raiz,base)),estilosTitulo=TITULOS,titulos=p.get('titulos',[]),
+                duracao=ler(base.with_suffix('.meta.json'),{}).get('duration') or linhas(base)[-1][1])
 
 def preparar(raiz,base,alteracoes,aparencia):
     w=linhas(base)
     if not isinstance(alteracoes,dict):raise ValueError('Confira as legendas.')
     p=visual(base)
-    if not isinstance(aparencia,dict) or set(aparencia)-{'estilo','cor','tamanho','altura','palavra','fonte','realce'}:
+    if not isinstance(aparencia,dict) or set(aparencia)-{'estilo','cor','tamanho','altura','palavra','fonte','realce','titulos'}:
         raise ValueError('Ajustes de legenda inválidos.')
     chave=aparencia.get('fonte','original')
     opcoes=fontes(raiz,base)
     if not isinstance(chave,str) or chave not in opcoes:raise ValueError('Selecione uma fonte da lista.')
     if type(aparencia.get('realce',False)) is not bool:raise ValueError('Modo de destaque inválido.')
     p.update(aparencia)
+    if 'titulos' in p:
+        lista=p['titulos']
+        if not isinstance(lista,list) or len(lista)>8:raise ValueError('Use até oito títulos.')
+        duracao=ler(base.with_suffix('.meta.json'),{}).get('duration') or w[-1][1]
+        for t in lista:
+            if not isinstance(t,dict) or not isinstance(t.get('fonte','padrao'),str) or t.get('fonte','padrao') not in opcoes:
+                raise ValueError('Selecione uma fonte disponível para o título.')
+            a,b=t.get('inicio',0),t.get('fim',duracao)
+            if not all(type(x) in (int,float) for x in [a,b]) or not 0<=a<b<=duracao:
+                raise ValueError('Confira o início e o fim do título.')
+        p['titulos']=[validar_titulo(t,duracao) for t in lista]
+        p['_fontesTitulo']=opcoes
     if (any(type(p.get(k,0)) is not int for k in ('altura','tamanho')) or
         type(p.get('palavra',False)) is not bool or (p.get('cor') is not None and not isinstance(p['cor'],str))):
         raise ValueError('Confira o tamanho, posição e cor.')
@@ -92,6 +106,10 @@ def previa(raiz,base,d):
     if type(indice) is not int or not 0<=indice<len(w):raise ValueError('Escolha uma fala.')
     a,b,_=w[indice]
     instante=max(.0,a+min(.22,max(.045,(b-a)/2)))
+    alvo=d.get('titulo')
+    if type(alvo) is int and 0<=alvo<len(p.get('titulos',[])):
+        t=p['titulos'][alvo]
+        instante=t['inicio']+min(.55,(t['fim']-t['inicio'])/2)
     duracao=max(w[-1][1]+.4,instante+.1)
     with tempfile.TemporaryDirectory(dir=raiz) as tmp:
         caminho=Path(tmp)
@@ -99,8 +117,9 @@ def previa(raiz,base,d):
         if p.get('realce'):
             from sincronia import realce
             ass=realce(w,duracao,est,p['_fonte_tempo'])
+        ass+=letreiros(p)
         (caminho/'fala.ass').write_text(ass,encoding='utf8')
-        filtro=f'setpts=PTS+{instante:.4f}/TB,ass=fala.ass'+copiar_fonte(est.fonte,caminho)+',scale=432:768'
+        filtro=f'setpts=PTS+{instante:.4f}/TB,ass=fala.ass'+fontes_render(est,p,caminho)+',scale=432:768'
         r=subprocess.run([FF,'-nostdin','-v','error','-threads','2','-ss',str(instante),'-i',str(base.with_suffix('.base.mp4').resolve()),
                           '-an','-vf',filtro,'-frames:v','1','-q:v','3','-f','image2pipe','-c:v','mjpeg','pipe:1'],
                          cwd=tmp,capture_output=True,timeout=18)

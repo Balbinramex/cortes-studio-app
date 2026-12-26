@@ -57,7 +57,23 @@ def executar(cmd,folder):
     sp.run([FF,'-v','error','-nostdin','-y','-filter_complex_threads','2',*cmd],cwd=folder,check=True,timeout=1200)
 
 def codificar():
-    return ['-c:v','libx264','-threads','2' if os.getenv('CORTES_ECO') else '3','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart']
+    return ['-c:v','libx264','-threads','2' if os.getenv('CORTES_ECO') else '3','-preset','fast','-crf','16','-profile:v','high','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart']
+
+def letreiros(p):
+    from titulos import papel
+    return ''.join(papel(t,p.get('_fontesTitulo')) for t in p.get('titulos',[]))
+
+def fontes_render(est,p,pasta):
+    import shutil
+    filtro=copiar_fonte(est.fonte,pasta)
+    for i,t in enumerate(p.get('titulos',[])):
+        arq=p.get('_fontesTitulo',{}).get(t.get('fonte'))
+        if arq:
+            destino=pasta/'.fontes'
+            destino.mkdir(exist_ok=True)
+            shutil.copyfile(arq,destino/f'titulo{i}{arq.suffix.lower()}')
+            filtro=':fontsdir=.fontes'
+    return filtro
 
 def finalizar(raiz,dest,est,p,original=False):
     base=dest.with_suffix('.base.mp4')
@@ -69,6 +85,7 @@ def finalizar(raiz,dest,est,p,original=False):
     if p.get('realce'):
         from sincronia import realce
         ass=realce(w,d,est,p.get('_fonte_tempo',w))
+    ass+=letreiros(p)
     dest.with_suffix('.ass').write_text(ass,encoding='utf8')
     filtro='setsar=1'
     if p.get('correcao'):filtro+=',eq=contrast=1.045:saturation=1.07:gamma=1.02'
@@ -87,18 +104,18 @@ def finalizar(raiz,dest,est,p,original=False):
     if imagem:
         _,a,f=imagem
         args+=['-i',str(f)]
-        filtros+=['[1:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[b]',
+        filtros+=['[1:v]scale=1080:1920:flags=lanczos:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[b]',
                   f"[cam][b]overlay=enable='between(t,{a:.3f},{a+2:.3f})'[comfoto]"]
         atual='comfoto'
     if p.get('logo'):
         i=args.count('-i')
         args+=['-i',p['logo']]
-        filtros+=[f'[{i}:v]scale=165:145:force_original_aspect_ratio=decrease[logo]',f'[{atual}][logo]overlay=W-w-55:75[marca]']
+        filtros+=[f'[{i}:v]scale=165:145:flags=lanczos:force_original_aspect_ratio=decrease[logo]',f'[{atual}][logo]overlay=W-w-55:75[marca]']
         atual='marca'
     with TemporaryDirectory(dir=dest.parent) as folder:
         tmp=Path(folder)
         (tmp/'fala.ass').write_text(ass,encoding='utf8')
-        fontes=copiar_fonte(est.fonte,tmp)
+        fontes=fontes_render(est,p,tmp)
         if est.fonte:copiar_fonte(est.fonte,dest.parent)
         filtros.append(f'[{atual}]'+('null' if original else 'ass=fala.ass'+fontes)+'[pronto]')
         args+=['-filter_complex',';'.join(filtros),'-map','[pronto]','-map','0:a:0']
@@ -106,7 +123,7 @@ def finalizar(raiz,dest,est,p,original=False):
         executar(args+codificar()+['-t',str(d),'final.mp4'],tmp)
         (tmp/'final.mp4').replace(dest.with_suffix('.mp4'))
     if not original:
-        dados={k:p[k] for k in ('audio','pulso','correcao','palavra','realce','apoio','logo','tom','nome') if k in p}
+        dados={k:p[k] for k in ('titulos','audio','pulso','correcao','palavra','realce','apoio','logo','tom','nome') if k in p}
         dados.update(estilo=est.nome,tamanho=est.tamanho,altura=est.altura,cor=est.cor,cor_editada=est.cor_editada)
         salvar(dest.with_suffix('.visual.json'),dados)
 
@@ -154,8 +171,8 @@ def exportar(raiz,base,formato):
     pasta=raiz/'Exportados'/(base.parent.name+'-'+base.name)
     pasta.mkdir(parents=True,exist_ok=True)
     saida=pasta/f'{x}x{y}.mp4'
-    filtro=(f'[0:v]split=2[f][v];[f]scale={x}:{y}:force_original_aspect_ratio=increase,crop={x}:{y},'
-            f'gblur=sigma=32,eq=brightness=-.22[bg];[v]scale={x}:{y}:force_original_aspect_ratio=decrease[fg];'
+    filtro=(f'[0:v]split=2[f][v];[f]scale={x}:{y}:flags=lanczos:force_original_aspect_ratio=increase,crop={x}:{y},'
+            f'gblur=sigma=32,eq=brightness=-.22[bg];[v]scale={x}:{y}:flags=lanczos:force_original_aspect_ratio=decrease[fg];'
             '[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1[out]')
     with TemporaryDirectory(dir=pasta) as t:
         executar(['-i',str(base.with_suffix('.mp4')),'-filter_complex',filtro,'-map','[out]','-map','0:a:0',*codificar(),'out.mp4'],t)

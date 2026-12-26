@@ -22,7 +22,8 @@ private let workspace:URL = {
 private let res=Bundle.main.resourceURL!
 private let tool=res.appendingPathComponent("Motor")
 private let lib=Library(root:workspace)
-private let installed=workspace.appendingPathComponent("work/CortesLive/rapido.bin")
+private let bundledModel=engineRoot.appendingPathComponent("assets/models/rapido.bin")
+private let installed=fm.fileExists(atPath:bundledModel.path) ? bundledModel : workspace.appendingPathComponent("work/CortesLive/rapido.bin")
 private let agy=[fm.homeDirectoryForCurrentUser.appendingPathComponent(".local/bin/agy").path,"/opt/homebrew/bin/agy","/usr/local/bin/agy"].contains{fm.isExecutableFile(atPath:$0)}
 private let profiles:[URL] = {
     let folder=workspace.appendingPathComponent("Referencias")
@@ -36,7 +37,8 @@ private let profiles:[URL] = {
         p.executableURL=engineRoot.appendingPathComponent(".venv/bin/python")
         p.arguments=["-B",tool.appendingPathComponent("painel.py").path,workspace.path]
         var env=ProcessInfo.processInfo.environment
-        env["PATH"]="/opt/homebrew/bin:/usr/local/bin:"+fm.homeDirectoryForCurrentUser.path+"/.local/bin:/usr/bin:/bin"
+        env["PYTHONDONTWRITEBYTECODE"]="1"
+    env["PATH"]=engineRoot.appendingPathComponent(".venv/bin").path + ":/opt/homebrew/bin:/usr/local/bin:"+fm.homeDirectoryForCurrentUser.path+"/.local/bin:/usr/bin:/bin"
         env["CORTES_ENGINE"]=engineRoot.path
         env["YUNET"]=engineRoot.appendingPathComponent("assets/models/face_detection_yunet_2023mar.onnx").path
         env["MODELO_CORTES"]=installed.path
@@ -419,7 +421,7 @@ struct Screen:View {
         VStack(spacing:14){
             HStack(spacing:10) {
                 Image(nsImage:NSApplication.shared.applicationIconImage).resizable().scaledToFit().frame(width:38,height:38).accessibilityHidden(true)
-                Text("Cortes Studio 0.9.11").font(.system(size:20,weight:.bold,design:.rounded)).tracking(-0.6)
+                Text("Cortes Studio 0.9.12").font(.system(size:20,weight:.bold,design:.rounded)).tracking(-0.6)
                 Rectangle().fill(hairlineColor).frame(width:1,height:20).padding(.horizontal,9)
                 Circle().fill(s.issue ? .yellow : s.active ? mint:muted).frame(width:7,height:7)
                 Text(s.status).font(.system(size:12,weight:.medium)).foregroundStyle(s.issue ? .yellow:muted).lineLimit(1).help(s.status)

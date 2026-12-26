@@ -15,6 +15,8 @@ let engineRoot:URL = {
     if let path=Bundle.main.object(forInfoDictionaryKey:"CortesEnginePath") as? String {
         return URL(fileURLWithPath:path,isDirectory:true)
     }
+    let local = Bundle.main.resourceURL!.appendingPathComponent("Runtime")
+    if FileManager.default.isExecutableFile(atPath:local.appendingPathComponent(".venv/bin/python").path) { return local }
     return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".local/share/cortes-studio/engine")
 }()
 private func callEngine<T:Decodable>(_ args:[String],_ kind:T.Type) throws -> T {
@@ -24,7 +26,8 @@ private func callEngine<T:Decodable>(_ args:[String],_ kind:T.Type) throws -> T 
     p.arguments=[Bundle.main.resourceURL!.appendingPathComponent("Motor/camadas.py").path]+args
     var env=ProcessInfo.processInfo.environment
     env["CORTES_ENGINE"]=engineRoot.path
-    env["PATH"]="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+    env["PYTHONDONTWRITEBYTECODE"]="1"
+    env["PATH"]=engineRoot.appendingPathComponent(".venv/bin").path + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
     env["PYTHONDONTWRITEBYTECODE"]="1"
     p.environment=env
     p.standardOutput=pipe

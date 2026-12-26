@@ -12,7 +12,8 @@ import subprocess as sp
 import sys
 
 from estilos import Estilo, PRESETS
-from atualizar import verificar, instalar_windows, PROJETO
+from atualizar import verificar, INTERVALO, VERSAO
+import webbrowser
 
 RAIZ = Path.home() / 'Videos' / 'Cortes Studio'
 MOTOR = Path(__file__).resolve().with_name('live.py')
@@ -109,7 +110,7 @@ def iniciar(raiz=RAIZ, teste=False):
 
     raiz.mkdir(parents=True, exist_ok=True)
     tela = tk.Tk()
-    tela.title('Cortes Studio 0.9.11')
+    tela.title('Cortes Studio '+VERSAO)
     from base64 import b64decode
     from io import BytesIO
     # O atualizador das versões anteriores trata todos os arquivos como texto.
@@ -163,9 +164,8 @@ def iniciar(raiz=RAIZ, teste=False):
     desativado = raiz/'.sem-atualizacao-automatica'
     automatico = tk.BooleanVar(value=not desativado.exists())
     eventos = Queue()
-    instalando = False
+    avisada = raiz/".ultima-oferta"
     consultando = False
-    pronta = False
     def configurar():
         if automatico.get():
             desativado.unlink(missing_ok=True)
@@ -173,7 +173,7 @@ def iniciar(raiz=RAIZ, teste=False):
             desativado.touch()
     def buscar(manual=False):
         nonlocal consultando
-        if consultando or instalando or pronta or (not manual and not automatico.get()):
+        if consultando or (not manual and not automatico.get()):
             return
         consultando=True
         ver_btn.configure(text='Consultando…',state='disabled')
@@ -183,46 +183,31 @@ def iniciar(raiz=RAIZ, teste=False):
             except Exception:
                 eventos.put(('offline', None, manual))
         Thread(target=tarefa,daemon=True).start()
-    def preparar(sha):
-        try:
-            instalar_windows(sha, Path(os.environ.get('CORTES_INICIO', PROJETO)))
-            eventos.put(('pronta',None,True))
-        except Exception as erro:
-            print('Atualização interrompida:', type(erro).__name__,flush=True)
-            eventos.put(('erro',None,True))
     def receber_versao():
-        nonlocal instalando,consultando,pronta
+        nonlocal consultando
         if ocupado or eventos.empty() or tela.grab_current() is not None:
             return
         tipo,info,manual=eventos.get()
         consultando=False
         ver_btn.configure(text='Verificar atualizações',state='normal')
-        if tipo in ('pronta','erro'):
-            instalando=False
-            gerar.configure(state='normal')
-            if tipo=='pronta':
-                pronta=True
-                ver_btn.configure(text='Reabra para atualizar',state='disabled')
-                messagebox.showinfo('Atualização pronta','Feche o aplicativo e abra o mesmo Cortes-Studio.cmd para usar a nova versão.',parent=tela)
-            else:
-                messagebox.showerror('Atualização interrompida','Confira sua conexão e o espaço em disco. A versão anterior foi mantida.',parent=tela)
-            return
         if tipo=='offline' or not info:
             if manual:
                 messagebox.showinfo('Atualizações','Não consegui consultar o GitHub. Tente novamente.' if tipo=='offline' else 'Você já está com a versão atual.',parent=tela)
             return
         if not manual and not automatico.get():
             return
-        texto = ('Há mudanças na versão pública do Cortes Studio (main, '+info['sha'][:8]+').\n\n'
-                 +info['resumo']+'\n\nBaixar e preparar esta atualização para a próxima abertura? '
-                 'Seus vídeos e sua fila serão mantidos.')
-        if messagebox.askyesno('Atualizar o Cortes Studio?', texto, parent=tela, default='no'):
-            instalando=True
-            gerar.configure(state='disabled')
-            ver_btn.configure(text='Preparando…',state='disabled')
-            Thread(target=preparar,args=(info['sha'],),daemon=True).start()
+        try:
+            if not manual and avisada.is_file() and avisada.read_text().strip()==info['versao']:return
+        except OSError:pass
+        texto=f"Cortes Studio {info['versao']} disponível.\n\n{info['resumo']}\n\nBaixar o instalador? Feche o app antes de instalar."
+        baixar=messagebox.askyesno('Atualização lançada',texto,parent=tela,default='no')
+        if baixar and not webbrowser.open(info['url']):
+            messagebox.showerror('Download', 'Não foi possível abrir o navegador.',parent=tela)
+            return
+        try:avisada.write_text(info['versao'])
+        except OSError:pass
     ver_btn=botao(topo,'Verificar atualizações',lambda:buscar(True))
-    ttk.Checkbutton(topo,text='Verificar ao abrir',variable=automatico,command=configurar).pack(side='left')
+    ttk.Checkbutton(topo,text='Avisos automáticos',variable=automatico,command=configurar).pack(side='left')
     fonte=tk.StringVar()
     palavras=tk.StringVar()
     agora,grupo,seguir,encurtar=[tk.BooleanVar(value=v) for v in (False,True,True,False)]
@@ -474,9 +459,6 @@ def iniciar(raiz=RAIZ, teste=False):
         receber_versao()
         tela.after(250,receber)
     def fechar():
-        if instalando:
-            messagebox.showinfo('Atualização','Aguarde a preparação da atualização antes de fechar.',parent=tela)
-            return
         if ocupado:
             parar()
             tela.after(500,fechar)
@@ -488,9 +470,12 @@ def iniciar(raiz=RAIZ, teste=False):
         tela.destroy()
         return
     receber()
+    def ciclo():
+        buscar()
+        tela.after(INTERVALO*1000,ciclo)
     def inicio():
         if not (raiz/'.tutorial080').exists():ajuda()
-        buscar()
+        ciclo()
     tela.after(300,inicio)
     tela.mainloop()
 

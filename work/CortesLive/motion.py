@@ -91,7 +91,7 @@ def render(folder,source,start,duration,words,dest,center=.5,shorten=False,follo
         (folder/'follow.cmd').write_text(chr(10).join(cmds))
         pan='sendcmd=f=follow.cmd,'
     scale=zoom/100
-    vf=f"fps=30,{pan}crop=w='trunc(min(iw,ih*9/16)/{scale}/2)*2':h='trunc(min(ih,iw*16/9)/{scale}/2)*2':x='clip(iw*({center})-ow/2,0,iw-ow)':y=0,scale=1080:1920:flags=bicubic,setsar=1,ass=fala.ass{fontes}"
+    vf=f"fps=30,{pan}crop=w='trunc(min(iw,ih*9/16)/{scale}/2)*2':h='trunc(min(ih,iw*16/9)/{scale}/2)*2':x='clip(iw*({center})-ow/2,0,iw-ow)':y=0,scale=1080:1920:flags=lanczos,setsar=1,ass=fala.ass{fontes}"
     if perfil is not None:
         vf=vf.split(',ass=fala.ass')[0]
     jumps=[(x[1]+.42,y[0]-.44) for x,y in zip(words,words[1:]) if shorten and y[0]-x[1]>2.6]
@@ -106,7 +106,7 @@ def render(folder,source,start,duration,words,dest,center=.5,shorten=False,follo
     sp.run([FF,'-v','error','-nostdin','-y',*limites,*seek,'-i',source,
             '-map','0:v:0','-map','0:a:0','-vf',f'trim=start={start}:duration={duration},setpts=PTS-STARTPTS,{vf}{video_jump}',
             '-af',f'atrim=start={start}:duration={duration},asetpts=PTS-STARTPTS,afade=in:d=0.04,afade=out:st={max(0,duration-.09)}:d=0.08{audio_jump}',
-            '-c:v','libx264','-threads','2' if os.getenv('CORTES_ECO') else '3','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart','processando.mp4'],cwd=folder,check=True)
+            '-c:v','libx264','-threads','2' if os.getenv('CORTES_ECO') else '3','-preset','fast','-crf','16','-profile:v','high','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart','processando.mp4'],cwd=folder,check=True)
     if jumps:
         def shift(t):
             return t-sum(max(0,min(b,t)-a) for a,b in jumps)

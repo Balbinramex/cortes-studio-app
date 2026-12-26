@@ -6,6 +6,7 @@ export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"
 here="$PWD"
 modelo="${MODELO_CORTES:-$here/rapido.bin}"
 engine="${CORTES_ENGINE:-$HOME/.local/share/cortes-studio/engine}"
+export PATH="$engine/.venv/bin:$PATH"
 py=python3
 if [[ -x "$engine/.venv/bin/python" && -r "$engine/assets/models/face_detection_yunet_2023mar.onnx" ]]; then
   py="$engine/.venv/bin/python"

@@ -156,12 +156,13 @@ Se você usa uma pasta de dados anterior, defina `CORTES_DADOS` e `CORTES_ENGINE
 
 ## Atualizações
 
-A partir da versão 0.8.1, **Verificar ao abrir** vem ativado. Na abertura, o app consulta a branch `main` do repositório público. Se houver mudanças, ele mostra o identificador e a mensagem do último commit, depois pergunta se você deseja preparar a atualização. Aguarda a conclusão de um corte em andamento antes de perguntar. Se você recusar, pode voltar a consultar quando quiser.
+Instale a [versão pública mais recente](https://github.com/Balbinramex/cortes-studio-app/releases/latest) uma vez se estiver na 0.9.11 ou anterior. No Mac com chip Apple, descompacte o ZIP e substitua o aplicativo fechado em Aplicativos. No Windows x64, feche o programa e execute o instalador.
 
-- **Windows**. Use **Verificar atualizações** na barra superior ou desmarque **Verificar ao abrir**. Ao aceitar, aguarde a mensagem de conclusão. Feche o app e abra o mesmo `Cortes-Studio.cmd` para usar a cópia nova. Cada atualização utiliza uma pasta isolada em `.versoes`, com espaço próprio para o Python e dependências. O iniciador só muda de versão depois de testar a abertura da janela. Para voltar à cópia original, feche o app e renomeie `.versoes/ativa` para `ativa.bak`.
-- **Mac**. Abra o menu **Atualizações**. Ao aceitar, aguarde a compilação local com o Xcode. Clique em **Mostrar no Finder**, encerre o app e arraste a cópia nova para **Aplicativos**. A versão em execução fica intacta até você concluir a troca.
+A partir da 0.9.12, o app consulta o GitHub na abertura e a cada 15 minutos em uso. O aviso **Atualização lançada** aparece dentro do aplicativo uma vez por versão estável com instalador compatível. Você pode adiar, verificar manualmente ou desligar os avisos. A consulta não envia projetos. O download exige confirmação e a instalação é manual.
 
-A consulta usa o GitHub sem login e não envia vídeos, links da fonte, fotos ou transcrições. A verificação manual avisa se estiver sem conexão. O pacote é baixado somente após a confirmação. O app compara os arquivos com os do commit exibido antes de usar a atualização. Guarde o código em uma pasta separada das mídias.
+Para distribuir, valide os dois pacotes, prepare um rascunho com a tag vX.Y.Z correspondente à versão do app, anexe Cortes-Studio-Mac.zip e Cortes-Studio-Windows.exe e publique como versão estável. Commits isolados, rascunhos e pré-lançamentos não geram alertas.
+
+Em Biblioteca, abra o painel de revisão e use **Editar títulos e legendas** em cortes com base limpa. Salve uma nova versão para manter o original.
 
 ## YouTube e transmissões
 

@@ -37,6 +37,12 @@ section{margin-top:10px}#review{overflow-wrap:anywhere}details{border-top:1px so
 #edicao:has(#visLegenda:not([hidden])){width:min(92vw,660px);max-height:91vh;overflow-y:auto}
 #edicao #linhasEdit{max-height:22vh}
 @media(max-width:560px){#visLegenda{gap:10px}#visOp select{font-size:16px}#amostra{position:sticky;top:8px}}
+#titEditor{padding:10px;border:1px solid #ffffff25;border-radius:14px;background:#ffffff06}
+#titEditor summary{cursor:pointer;color:#ffb47a}
+#titEditor :is(label,button,small){display:block;margin-top:9px}
+#titEditor textarea{width:100%;box-sizing:border-box;resize:vertical;color:white;background:#18191e;border-radius:8px;padding:8px}
+#titEditor [hidden]{display:none!important}
+#amostra:has(+ #visOp #titEditor[open]) img{cursor:move;touch-action:none}
 </style>
 <header><b><img src="Cortes-Studio.svg" width="42" height="42" alt="" style="vertical-align:middle"> <span>Cortes Studio</span></b><nav id="nav"><button data-tab="inicio26">Início</button><button data-tab="fila">Estúdio</button><button data-tab="perfil">Perfis</button><button data-tab="fluxo">Lives</button><button data-tab="config26">Configurações</button></nav><button id="exit">Encerrar painel</button></header>
 <div id="status" role="status">Abrindo biblioteca…</div>
@@ -63,11 +69,31 @@ section{margin-top:10px}#review{overflow-wrap:anywhere}details{border-top:1px so
 <div class="row"><button id="usarPost">Usar no post</button><button id="copiarPost">Copiar sugestão</button><button id="fecharPost">Fechar</button></div></section>
 <label>Texto para publicação<textarea rows="5" id="post"></textarea></label>
 <div class="row"><button class="primary" data-stage="1">Aprovar</button><button data-stage="0">Manter em revisão</button><button data-stage="2">Arquivar</button><button id="copiar">Copiar texto</button></div>
-<details id="ajustarLegenda"><summary>Editar legendas do vídeo</summary>
+<details id="ajustarLegenda"><summary>Editar títulos e legendas</summary>
 <p>Toque no tempo para ouvir. Uma cópia é criada na lista de revisão, mantendo o áudio e o vídeo originais. Salve primeiro as mudanças no post.</p>
 <div id="visLegenda" hidden>
  <div id="amostra"><img id="quadroVis" alt="Prévia da legenda no vídeo" hidden><small id="estadoVis" role="status"></small></div>
  <div id="visOp">
+  <details id="titEditor"><summary>Títulos sobre o vídeo</summary>
+   <select id="titLista" aria-label="Título em edição"></select>
+   <button type="button" id="titNovo">+ Adicionar título</button>
+   <div id="titCampos" hidden>
+    <label>Texto<textarea data-t="texto" rows="2" maxlength="120"></textarea></label>
+    <label>Modelo<select data-t="estilo"></select></label>
+    <label>Fonte do título<select data-t="fonte"></select></label>
+    <label>Tamanho<select data-t="auto_tamanho"><option value="true">Automático</option><option value="false">Manual</option></select></label>
+    <label id="titTam">Tamanho em pixels<input data-t="tamanho" type="number" min="24" max="180"></label>
+    <label>Entrada<select data-t="entrada"><option value="nenhuma">Sem animação</option><option value="fade">Suave</option><option value="pop">Pop</option><option value="subir">Subir</option><option value="deslizar">Deslizar</option></select></label>
+    <label>Início (s)<input type="number" data-t="inicio" step="0.1" min="0"></label>
+    <label>Fim (s)<input type="number" data-t="fim" step="0.1" min="0.1"></label>
+    <small>Arraste na prévia ou ajuste a posição.</small>
+    <label>Horizontal<input type="range" data-t="x" min="60" max="1020"></label>
+    <label>Vertical<input type="range" data-t="y" min="80" max="1840"></label>
+    <label>Rotação<input type="range" data-t="rotacao" min="-30" max="30"></label>
+    <button type="button" id="titRemover">Remover título</button>
+   </div>
+  </details>
+  <strong>Legendas</strong>
   <label>Estilo<select id="vizEst"><option value="studio">Studio · sublinhado</option><option value="limpo">Limpo · texto simples</option><option value="impacto">Impacto · caixa alta</option></select></label>
   <label>Fonte<select id="vizFonte"></select></label>
   <label>Exibição<select id="vizPal"><option value="0">Frases</option><option value="1">Uma palavra por vez</option><option value="2">Realce por palavra · fala</option></select></label>
@@ -393,6 +419,7 @@ function estiloVis(){
  if(!viz)return {}
  const a={estilo:$('vizEst').value,fonte:$('vizFonte').value,tamanho:+$('vizTam').value,altura:+$('vizAlt').value,
  palavra:$('vizPal').value==='1',realce:$('vizPal').value==='2',cor:viz.personalizada?$('vizCor').value:null}
+ if(JSON.stringify(viz.titulos)!==JSON.stringify(viz.original.titulos))a.titulos=viz.titulos
  return Object.fromEntries(Object.entries(a).filter(([k,x])=>viz.original[k]!==x))
 }
 function atualizarVis(){
@@ -411,7 +438,7 @@ function atualizarVis(){
   if(v.busy){vizTempo=setTimeout(mostrar,150);return}
   v.busy=true
   try{
-   const img=await v.chamar('previa',{id:v.id,aparencia:estiloVis(),alteracoes:v.edits(),indice:v.indice})
+   const img=await v.chamar('previa',{id:v.id,aparencia:estiloVis(),alteracoes:v.edits(),indice:v.indice,titulo:$('titEditor').open?v.ti:null})
    if(viz!==v||n!==v.n)return
    $('quadroVis').src=img;$('quadroVis').hidden=false;$('estadoVis').textContent=''
   }catch(e){
@@ -424,7 +451,7 @@ async function salvarVis(fn){
  const v=viz
  if(!v)return fn()
  v.salvando=true;clearTimeout(vizTempo)
- const controles=Array.from($('visOp').querySelectorAll('input,button,select'))
+ const controles=Array.from($('visOp').querySelectorAll('input,button,select,textarea'))
  controles.forEach(c=>c.disabled=true)
  try{
   while(v.busy)await new Promise(resolve=>setTimeout(resolve,90))
@@ -444,7 +471,52 @@ async function abrirVis(id,chamarVis,edits,linhas,alvo){
  v.original=p
  const nomes={original:'Do corte',padrao:'Padrão do app',perfil:'Do perfil ativo'}
  $('vizFonte').replaceChildren(...p.fontes.map(x=>new Option(nomes[x]||x,x)))
+ const campo=k=>$('titCampos').querySelector('[data-t="'+k+'"]')
+ campo('estilo').replaceChildren(...p.estilosTitulo.map(x=>new Option(x==='citacao'?'Citação':x[0].toUpperCase()+x.slice(1),x)))
+ campo('fonte').replaceChildren(...p.fontes.filter(x=>x!=='original').map(x=>new Option(nomes[x]||x,x)))
+ const lista=$('titLista'),img=$('quadroVis')
+ function carregar(i){
+  v.ti=i
+  const t=v.titulos[i]
+  lista.replaceChildren(...v.titulos.map((x,j)=>new Option('Título '+(j+1),j)))
+  lista.value=String(i);lista.hidden=!t;$('titCampos').hidden=!t;$('titNovo').hidden=v.titulos.length>=8
+  if(t){
+   const valores={rotacao:0,entrada:'nenhuma',fonte:'padrao',tamanho:80,auto_tamanho:true,...t}
+   for(const el of $('titCampos').querySelectorAll('[data-t]'))el.value=valores[el.dataset.t]
+   $('titTam').hidden=valores.auto_tamanho
+  }
+  atualizarVis()
+ }
+ lista.onchange=()=>carregar(+lista.value)
+ $('titEditor').ontoggle=()=>{if(v===viz)atualizarVis()}
+ $('titNovo').onclick=()=>{
+  v.titulos.push({texto:'Seu título',estilo:'papel',x:540,y:255,inicio:0,fim:Math.min(4,p.duracao)})
+  carregar(v.titulos.length-1);campo('texto').select()
+ }
+ $('titRemover').onclick=()=>{v.titulos.splice(v.ti,1);carregar(0)}
+ $('titCampos').oninput=({target:el})=>{
+  const k=el.dataset.t
+  if(!k)return
+  const t=v.titulos[v.ti]
+  t[k]=k==='auto_tamanho'?el.value==='true':['number','range'].includes(el.type)?Number(el.value):el.value
+  if(k==='auto_tamanho'){$('titTam').hidden=t[k];t.tamanho=+campo('tamanho').value}
+ }
+ img.ondragstart=()=>false
+ img.onpointerdown=e=>{
+  if(v!==viz||v.salvando||!$('titEditor').open||!v.titulos[v.ti])return
+  img.setPointerCapture(e.pointerId)
+  img.onpointermove=ev=>{
+   if(!img.hasPointerCapture(ev.pointerId)||v!==viz||v.salvando)return
+   const r=img.getBoundingClientRect()
+   campo('x').value=Math.round(1080*(ev.clientX-r.left)/r.width)
+   campo('y').value=Math.round(1920*(ev.clientY-r.top)/r.height)
+   Object.assign(v.titulos[v.ti],{x:+campo('x').value,y:+campo('y').value})
+   atualizarVis()
+  }
+ }
  function reset(){
+  v.titulos=structuredClone(p.titulos)
+  carregar(0)
   $('vizEst').value=p.estilo;$('vizFonte').value=p.fonte;$('vizTam').value=p.tamanho
   $('vizAlt').value=p.altura;$('vizPal').value=p.realce?'2':p.palavra?'1':'0'
   v.personalizada=!!p.cor;if(p.cor)$('vizCor').value='#'+p.cor.replace('#','')

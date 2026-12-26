@@ -8,8 +8,7 @@ for script in icone packicon; do
   xcrun swift -module-cache-path "$PWD/work/clang" "work/app/$script.swift"
 done
 cp work/app/App.icns "$dest/Resources/"
-cp work/CortesLive/{ponte_mcp,sincronia,telefone,acesso_youtube,corrigir,panda,redacao,palavras,curadoria,montagem,painel,locutor,windows,atualizar,live,editorial,estilos,motion,pagina,foco,arquivo,referencia,reprise,sequencia,banco,camadas}.py work/CortesLive/{Iniciar.command,editor.txt,telefone.html,painel.html,Cortes-Studio.svg} "$dest/Resources/Motor/"
-python3 work/CortesLive/atualizar.py manifesto > "$dest/Resources/Motor/origem.json"
+cp work/CortesLive/{titulos,ponte_mcp,sincronia,telefone,acesso_youtube,corrigir,panda,redacao,palavras,curadoria,montagem,painel,locutor,windows,atualizar,live,editorial,estilos,motion,pagina,foco,arquivo,referencia,reprise,sequencia,banco,camadas}.py work/CortesLive/{Iniciar.command,editor.txt,telefone.html,painel.html,Cortes-Studio.svg} "$dest/Resources/Motor/"
 cat > "$dest/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -19,8 +18,8 @@ cat > "$dest/Info.plist" <<'PLIST'
 <key>CFBundleDisplayName</key><string>Cortes Studio</string>
 <key>CFBundleExecutable</key><string>Studio</string>
 <key>CFBundleIconFile</key><string>App.icns</string>
-<key>CFBundleVersion</key><string>19</string>
-<key>CFBundleShortVersionString</key><string>0.9.11</string>
+<key>CFBundleVersion</key><string>21</string>
+<key>CFBundleShortVersionString</key><string>0.9.12</string>
 <key>LSMultipleInstancesProhibited</key><true/>
 <key>CFBundleDevelopmentRegion</key><string>pt_BR</string>
 <key>NSHighResolutionCapable</key><true/>
