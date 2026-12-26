@@ -2,7 +2,7 @@
   <img src="work/CortesLive/Cortes-Studio.svg" alt="Logo do Cortes Studio" width="112" height="112">
 </p>
 
-<h1 align="center">Cortes Studio · 0.9.11</h1>
+<h1 align="center">Cortes Studio · 0.9.12</h1>
 
 Transforme uma gravação ou live em cortes verticais com legendas em português. O app procura falas completas, acompanha o rosto em cena e gera vídeos **1080 × 1920 a 30 fps** para você revisar antes de publicar.
 
@@ -10,13 +10,13 @@ Transforme uma gravação ou live em cortes verticais com legendas em português
 
 ## Instalar sem compilar
 
-Abra a [página de versões](https://github.com/Balbinramex/cortes-studio-app/releases). O instalador para Windows é publicado após o teste. O DMG é anexado quando a verificação no Mac do mesmo commit termina. Compare o SHA-256 do download com o arquivo de somas da versão. Os pacotes não têm certificado comercial nem notarização. Políticas do sistema podem impedir a abertura. Nesse caso use o código e as instruções abaixo.
+Baixe no [site do Cortes Studio](https://cortes-studio-3wp.pages.dev/) ou na [última versão estável](https://github.com/Balbinramex/cortes-studio-app/releases/latest). Os pacotes ainda não têm certificado comercial nem notarização. Confira os hashes em SHA256SUMS.txt antes de instalar.
 
-- **Windows x64**. Execute o EXE e abra Cortes Studio pelo menu Iniciar. O assistente oferece instalar Python 3.12, FFmpeg e Deno via WinGet. Após instalar componentes, abra de novo pelo menu. O primeiro uso ainda precisa de internet. Não apague a pasta da fila ao trocar de versão.
-- **Mac com Apple Silicon**. Monte o DMG e abra **Instalar.command**. Requer Homebrew. Ele prepara as dependências e os modelos e instala em Aplicativos se o destino estiver livre. Para substituir uma instalação antiga, feche o app e faça a troca no Finder. A atualização a partir dos fontes continua exigindo o Xcode. Guarde a cópia anterior até testar.
+- **Windows x64**. Execute Cortes-Studio-Windows.exe e abra o aplicativo pelo menu Iniciar. Python e ferramentas de vídeo estão incluídos. Conecte-se à internet para baixar modelos no primeiro uso.
+- **macOS 14 ou posterior com chip Apple**. Descompacte Cortes-Studio-Mac.zip e arraste Cortes Studio para Aplicativos. O app inclui o motor e os modelos. Se já tiver uma versão anterior, feche-a antes de trocar.
 - Para verificar a instalação, clique em **Painel → Lives e entrega → Executar diagnóstico**. O primeiro processamento pode baixar modelos adicionais. O modo econômico limita as threads da codificação. Uma cópia sem legendas ocupa espaço adicional por corte.
 
-O ZIP contém o código e os scripts de instalação. Extraia a pasta antes de começar. No Windows, use o iniciador. No Mac, compile o aplicativo seguindo as instruções abaixo.
+O ZIP de código-fonte do GitHub contém o código e os scripts de instalação. Extraia a pasta antes de começar. No Windows, use o iniciador. No Mac, compile o aplicativo seguindo as instruções abaixo.
 
 ## Reprises do Panda Video
 
@@ -30,7 +30,7 @@ Cole o endereço HTTPS de um player Panda Video no campo de link. Use uma grava�
 
 Para acompanhar a fala, escolha **Exibição → Realce por palavra · fala** no editor de legendas. A palavra ativa recebe cor e sublinhado. O motor usa os tempos da transcrição local. Em cortes com tempos apenas por frase, tenta analisar o áudio novamente e estima as transições sem correspondência. Confira a prévia antes de exportar. O texto revisado é preservado.
 
-Abra **Painel → Fila**, selecione o corte e expanda **Editar legendas do vídeo**. Ouça a fala pelo botão de tempo. Corrija o texto e clique em **Criar versão corrigida**. A cópia mantém a base e os tempos, com novos MP4, SRT e ASS. A edição requer uma base limpa. Sem ela, reimporte o original. Para retirar áudio, use o controle separado **Editar pela transcrição**. Para alterar só o post, edite **Texto para publicação** e salve antes de criar a versão.
+Abra **Painel → Fila**, selecione o corte e expanda **Editar títulos e legendas**. Ouça a fala pelo botão de tempo. Corrija o texto e clique em **Criar versão corrigida**. A cópia mantém a base e os tempos, com novos MP4, SRT e ASS. A edição requer uma base limpa. Sem ela, reimporte o original. Para retirar áudio, use o controle separado **Editar pela transcrição**. Para alterar só o post, edite **Texto para publicação** e salve antes de criar a versão.
 
 Ajuste **Studio**, **Limpo** ou **Impacto**, a fonte, a cor, o tamanho e a posição vertical. Use frases ou uma palavra por vez. Selecione uma linha para visualizar a legenda no quadro real. Studio e Impacto usam a cor nos destaques, Limpo usa a cor no texto inteiro. Para incluir fontes, coloque arquivos TTF ou OTF na pasta Fontes do projeto e reabra o editor. Também é possível criar uma versão só com mudanças de estilo.
 
@@ -162,7 +162,7 @@ A partir da 0.9.12, o app consulta o GitHub na abertura e a cada 15 minutos em u
 
 Para distribuir, valide os dois pacotes, prepare um rascunho com a tag vX.Y.Z correspondente à versão do app, anexe Cortes-Studio-Mac.zip e Cortes-Studio-Windows.exe e publique como versão estável. Commits isolados, rascunhos e pré-lançamentos não geram alertas.
 
-Em Biblioteca, abra o painel de revisão e use **Editar títulos e legendas** em cortes com base limpa. Salve uma nova versão para manter o original.
+Em **Painel → Fila**, selecione o corte e use **Editar títulos e legendas** em cortes com base limpa. Salve uma nova versão para manter o original.
 
 ## YouTube e transmissões
 
