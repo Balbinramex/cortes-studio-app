@@ -13,6 +13,7 @@ Transforme uma gravação ou live em cortes verticais com legendas em português
 Baixe no [site do Cortes Studio](https://cortes-studio-3wp.pages.dev/) ou na [última versão estável](https://github.com/Balbinramex/cortes-studio-app/releases/latest). Os pacotes ainda não têm certificado comercial nem notarização. Confira os hashes em SHA256SUMS.txt antes de instalar.
 
 - **Windows x64**. Execute Cortes-Studio-Windows.exe e abra o aplicativo pelo menu Iniciar. Python e ferramentas de vídeo estão incluídos. Conecte-se à internet para baixar modelos no primeiro uso.
+- **Mac Intel com macOS 14 ou posterior**. Em  → Sobre Este Mac, confira o processador e a versão do sistema. Baixe [Cortes-Studio-Mac-Intel.zip](https://github.com/Balbinramex/cortes-studio-app/releases/latest/download/Cortes-Studio-Mac-Intel.zip), descompacte e arraste Cortes Studio para Aplicativos. O motor local funciona em CPU. O editor opcional Apple Intelligence exige outro hardware.
 - **macOS 14 ou posterior com chip Apple**. Descompacte Cortes-Studio-Mac.zip e arraste Cortes Studio para Aplicativos. O app inclui o motor e os modelos. Se já tiver uma versão anterior, feche-a antes de trocar.
 - Para verificar a instalação, clique em **Painel → Lives e entrega → Executar diagnóstico**. O primeiro processamento pode baixar modelos adicionais. O modo econômico limita as threads da codificação. Uma cópia sem legendas ocupa espaço adicional por corte.
 
@@ -160,7 +161,7 @@ Instale a [versão pública mais recente](https://github.com/Balbinramex/cortes-
 
 A partir da 0.9.12, o app consulta o GitHub na abertura e a cada 15 minutos em uso. O aviso **Atualização lançada** aparece dentro do aplicativo uma vez por versão estável com instalador compatível. Você pode adiar, verificar manualmente ou desligar os avisos. A consulta não envia projetos. O download exige confirmação e a instalação é manual.
 
-Para distribuir, valide os dois pacotes, prepare um rascunho com a tag vX.Y.Z correspondente à versão do app, anexe Cortes-Studio-Mac.zip e Cortes-Studio-Windows.exe e publique como versão estável. Commits isolados, rascunhos e pré-lançamentos não geram alertas.
+Para distribuir, valide os dois pacotes, prepare um rascunho com a tag vX.Y.Z correspondente à versão do app, anexe Cortes-Studio-Mac.zip, Cortes-Studio-Mac-Intel.zip e Cortes-Studio-Windows.exe e publique como versão estável. Commits isolados, rascunhos e pré-lançamentos não geram alertas.
 
 Em **Painel → Fila**, selecione o corte e use **Editar títulos e legendas** em cortes com base limpa. Salve uma nova versão para manter o original.
 

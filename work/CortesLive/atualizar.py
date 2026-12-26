@@ -2,14 +2,17 @@
 import json
 import re
 import sys
+import platform
 from urllib.request import Request,urlopen
 
 REPO='Balbinramex/cortes-studio-app'
 VERSAO='0.9.13'
 INTERVALO=900
 
-def escolher(releases,sistema,atual=VERSAO):
+def escolher(releases,sistema,atual=VERSAO,arquitetura=None):
     nomes={'win32':['Cortes-Studio-Windows.exe'],'darwin':['Cortes-Studio-Mac.zip','Cortes-Studio-Mac.dmg']}
+    if sistema=='darwin' and (arquitetura or platform.machine()).lower() in ('x86_64','amd64'):
+        nomes['darwin']=['Cortes-Studio-Mac-Intel.zip']
     if not isinstance(releases,list) or sistema not in nomes:
         raise ValueError('Canal de atualização indisponível.')
     maior=tuple(map(int,atual.split('.')))

@@ -23,4 +23,11 @@ class Versoes(unittest.TestCase):
         for ext in ('zip','dmg'):
             m=release(nome='Cortes-Studio-Mac.'+ext)
             self.assertIsNone(app.escolher([m],'win32','0.9.11'))
-            self.assertTrue(app.escolher([m],'darwin','0.9.11')['url'].endswith(ext))
+            self.assertTrue(app.escolher([m],'darwin','0.9.11','arm64')['url'].endswith(ext))
+
+    def test_intel(self):
+        i=release(nome='Cortes-Studio-Mac-Intel.zip')
+        a=release(nome='Cortes-Studio-Mac.zip')
+        self.assertIsNone(app.escolher([a],'darwin','0.9.12','x86_64'))
+        self.assertIsNone(app.escolher([i],'darwin','0.9.12','arm64'))
+        self.assertTrue(app.escolher([i],'darwin','0.9.12','x86_64')['url'].endswith('-Intel.zip'))
