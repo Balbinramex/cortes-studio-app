@@ -34,7 +34,8 @@ def falado(w,d,est):
     for i,(a,b,s) in enumerate(w):
         fim=min(d,w[i+1][0] if i+1<len(w) else d,b+.32)
         if fim<=a+.01:continue
-        s=re.sub(r'[{}\\\r\n]','',s)
+        s=re.sub(r'[{}\\\r]','',s)
+        s=s.replace('\n',r'\N')
         if est.nome=='impacto':s=s.upper()
         tamanho=est.ajustar(s,int(109*est.tamanho/100))
         linhas.append(rf'Dialogue: 1,{clock(a)},{clock(fim)},Voz,,0,0,0,,{{\an5\pos(540,{est.altura})\fs{tamanho}\1c&H{cor}&\fscx88\fscy88\t(0,75,\fscx100\fscy100)\bord4}}'+s+'\n')
@@ -59,6 +60,10 @@ def executar(cmd,folder):
 def codificar():
     return ['-c:v','libx264','-threads','2' if os.getenv('CORTES_ECO') else '3','-preset','fast','-crf','16','-profile:v','high','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart']
 
+def visiveis(w,p):
+    ocultas=set(p.get('ocultas',[]))
+    return [row for i,row in enumerate(w) if i not in ocultas] if ocultas else w
+
 def letreiros(p):
     from titulos import papel
     return ''.join(papel(t,p.get('_fontesTitulo')) for t in p.get('titulos',[]))
@@ -81,10 +86,10 @@ def finalizar(raiz,dest,est,p,original=False):
     # A duração do contêiner pode incluir amostras AAC além do último quadro.
     d=float(sp.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries',
                              'stream=duration','-of','csv=p=0',str(base)],timeout=25))
-    ass=(falado if p.get('palavra') else captions)(w,d,est)
+    ass=(falado if p.get('palavra') else captions)(visiveis(w,p),d,est)
     if p.get('realce'):
         from sincronia import realce
-        ass=realce(w,d,est,p.get('_fonte_tempo',w))
+        ass=realce(visiveis(w,p),d,est,p.get('_fonte_tempo',w))
     ass+=letreiros(p)
     dest.with_suffix('.ass').write_text(ass,encoding='utf8')
     filtro='setsar=1'
@@ -123,7 +128,7 @@ def finalizar(raiz,dest,est,p,original=False):
         executar(args+codificar()+['-t',str(d),'final.mp4'],tmp)
         (tmp/'final.mp4').replace(dest.with_suffix('.mp4'))
     if not original:
-        dados={k:p[k] for k in ('titulos','audio','pulso','correcao','palavra','realce','apoio','logo','tom','nome') if k in p}
+        dados={k:p[k] for k in ('ocultas','titulos','audio','pulso','correcao','palavra','realce','apoio','logo','tom','nome') if k in p}
         dados.update(estilo=est.nome,tamanho=est.tamanho,altura=est.altura,cor=est.cor,cor_editada=est.cor_editada)
         salvar(dest.with_suffix('.visual.json'),dados)
 

@@ -5,7 +5,7 @@ import sys
 from urllib.request import Request,urlopen
 
 REPO='Balbinramex/cortes-studio-app'
-VERSAO='0.9.12'
+VERSAO='0.9.13'
 INTERVALO=900
 
 def escolher(releases,sistema,atual=VERSAO):

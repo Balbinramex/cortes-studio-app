@@ -86,6 +86,7 @@ def realce(w,d,est,fonte):
         tags=rf'{{\an5\pos(540,{est.altura})\fs{tamanho}\bord4\shad2}}'
         for k,(inicio,fim) in enumerate(zip(inicios,inicios[1:]+[b])):
             if clock(inicio)==clock(fim):continue
-            texto=' '.join(r'{\1c&H'+(cor if j==k else 'FFFFFF')+r'&\u'+str(int(j==k))+'}'+re.sub(r'[{}\\\r\n]','',s) for j,s in enumerate(itens))
+            corte=len(t.split('\n')[0].split()) if '\n' in t else -1
+            texto=''.join(('' if j==0 else r'\N' if j==corte else ' ')+r'{\1c&H'+(cor if j==k else 'FFFFFF')+r'&\u'+str(int(j==k))+'}'+re.sub(r'[{}\\\r\n]','',s) for j,s in enumerate(itens))
             partes.append(f'Dialogue: 1,{clock(inicio)},{clock(fim)},Voz,,0,0,0,,{tags}{texto}\n')
     return ''.join(partes)

@@ -184,10 +184,14 @@ class Mesa:
         if op in ('iphone','desligar_iphone','status_iphone'):
             from telefone import controlar
             return controlar(m,op)
-        if op in ('linhas','corrigir','salvar_post','visual','previa'):
+        if op in ('cinema','broll','linhas','corrigir','salvar_post','visual','previa'):
             from corrigir import linhas,corrigir,preferencias,previa
             if d.get('id') not in m.itens:raise ValueError('Selecione um corte da fila.')
             base,item=m.itens[d['id']]
+            if op in ('cinema','broll'):
+                from cinema import sugerir_broll,gerar_pacote_cinema
+                if op=='broll':return sugerir_broll(base)
+                return gerar_pacote_cinema(m.raiz,base,d.get('estilo'))
             if op=='linhas':return linhas(base)
             if op=='visual':return preferencias(m.raiz,base)
             if op=='previa':return previa(m.raiz,base,d)
@@ -202,6 +206,8 @@ class Mesa:
             base,item=m.itens[d['id']]
             novo=corrigir(m.raiz,base,item,d.get('alteracoes',{}),d.get('aparencia'))
             m.lista()
+            if novo in m.itens and d.get('arquivarAnterior') is True and d['id'] in m.itens and m.itens[d['id']][1]['etapa']==0:
+                m.revisao(d['id'],2)
             return novo
         if op=='estado':
             p=self.geracao

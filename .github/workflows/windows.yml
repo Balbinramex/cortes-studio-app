@@ -38,7 +38,7 @@ jobs:
           $raiz = "$env:RUNNER_TEMP\CortesTeste"
           $p = Start-Process .\dist\Cortes-Studio-Windows.exe -Wait -PassThru -ArgumentList "/VERYSILENT /NORESTART /DIR=$raiz"
           if ($p.ExitCode -ne 0) { throw 'Instalador' }
-          Set-Location "$raiz\versao-0.9.12"
+          Set-Location "$raiz\versao-0.9.13"
           if (!(Test-Path .\Cortes-Studio.ico)) { throw 'Ícone ausente' }
           .\Cortes-Studio.cmd --teste
           if ($LASTEXITCODE -ne 0) { throw 'Janela' }

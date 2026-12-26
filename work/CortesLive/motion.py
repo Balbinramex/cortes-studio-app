@@ -20,11 +20,11 @@ def clock(t):
 def groups(words):
     buf=[]
     for x,y,t in words:
-        if buf and (x-buf[-1][1]>.5 or len(buf)>=4 or len(' '.join(a[2] for a in buf)+' '+t)>19):
+        if buf and ('\n' in t or x-buf[-1][1]>.5 or len(buf)>=4 or len(' '.join(a[2] for a in buf)+' '+t)>19):
             yield buf
             buf=[]
         buf.append((x,y,t))
-        if t.endswith(('.','?','!',',')) or ' ' in t:
+        if t.endswith(('.','?','!',',')) or ' ' in t or '\n' in t:
             yield buf
             buf=[]
     if buf: yield buf
@@ -44,7 +44,8 @@ def captions(words,duration,estilo=Estilo()):
         next_a=starts[i+1]
         b=min(next_a,max(a+.54,g[-1][1]+.38))
         if b-a<.04: continue
-        txt=re.sub(r'[{}\\\r\n]','',' '.join(v[2] for v in g))
+        txt=re.sub(r'[{}\\\r]','',' '.join(v[2] for v in g))
+        txt=txt.replace('\n',r'\N')
         hit=(i==len(gs)-1 or (len(txt)<=14 and (txt.endswith(('?','!','.')) or txt.endswith(',') and len(g)==1)))
         y=estilo.altura
         if estilo.nome == 'limpo':

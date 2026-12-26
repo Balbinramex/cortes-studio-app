@@ -43,6 +43,10 @@ section{margin-top:10px}#review{overflow-wrap:anywhere}details{border-top:1px so
 #titEditor textarea{width:100%;box-sizing:border-box;resize:vertical;color:white;background:#18191e;border-radius:8px;padding:8px}
 #titEditor [hidden]{display:none!important}
 #amostra:has(+ #visOp #titEditor[open]) img{cursor:move;touch-action:none}
+#linhasLegenda .row{display:flex;gap:6px;align-items:center;margin:6px 0}
+#linhasLegenda textarea{resize:vertical;min-width:95px;font:inherit;color:inherit;background:#18191e;border-radius:9px;padding:8px;border:1px solid #ffffff25}
+#linhasLegenda textarea:disabled{opacity:.45}
+#guardar13[hidden]{display:none}
 </style>
 <header><b><img src="Cortes-Studio.svg" width="42" height="42" alt="" style="vertical-align:middle"> <span>Cortes Studio</span></b><nav id="nav"><button data-tab="inicio26">Início</button><button data-tab="fila">Estúdio</button><button data-tab="perfil">Perfis</button><button data-tab="fluxo">Lives</button><button data-tab="config26">Configurações</button></nav><button id="exit">Encerrar painel</button></header>
 <div id="status" role="status">Abrindo biblioteca…</div>
@@ -69,6 +73,11 @@ section{margin-top:10px}#review{overflow-wrap:anywhere}details{border-top:1px so
 <div class="row"><button id="usarPost">Usar no post</button><button id="copiarPost">Copiar sugestão</button><button id="fecharPost">Fechar</button></div></section>
 <label>Texto para publicação<textarea rows="5" id="post"></textarea></label>
 <div class="row"><button class="primary" data-stage="1">Aprovar</button><button data-stage="0">Manter em revisão</button><button data-stage="2">Arquivar</button><button id="copiar">Copiar texto</button></div>
+<details id="colagem13"><summary>Colagem e imagens de apoio</summary>
+<p>Crie uma prévia HTML local do corte salvo, com título de abertura e legendas. O MP4 original permanece intacto.</p>
+<div class="row"><select id="paleta13" aria-label="Estilo da colagem"><option value="vox">Vox Colagem</option><option value="carmesim">Editorial Carmesim</option><option value="documentario">Documentário</option></select>
+<button id="gerar13">Criar prévia HTML</button><button id="broll13">Sugerir imagens de apoio</button></div>
+<div id="resultado13" role="status" style="overflow-wrap:anywhere;white-space:pre-wrap"></div></details>
 <details id="ajustarLegenda"><summary>Editar títulos e legendas</summary>
 <p>Toque no tempo para ouvir. Uma cópia é criada na lista de revisão, mantendo o áudio e o vídeo originais. Salve primeiro as mudanças no post.</p>
 <div id="visLegenda" hidden>
@@ -104,7 +113,9 @@ section{margin-top:10px}#review{overflow-wrap:anywhere}details{border-top:1px so
   <button type="button" id="vizReset">Restaurar estilo do corte</button>
  </div>
 </div>
+<p>Use Enter para quebrar a linha. Ocultar remove a legenda e mantém o áudio.</p>
 <div id="linhasLegenda" style="max-height:40vh;overflow:auto"></div>
+<label id="guardar13"><input type="checkbox" style="width:auto" id="arquivar13"> Arquivar a versão anterior ao salvar</label>
 <button class="primary" id="corrigir">Criar versão corrigida</button></details>
 <details><summary>Editar pela transcrição</summary><p>Marque as palavras a remover. Revise as sugestões antes de criar outra versão.</p>
 <div class="row"><button id="sugerir">Marcar vícios de fala</button><button id="reset">Desfazer seleção</button></div>
@@ -222,6 +233,8 @@ function selecionar(m){
  if(atual===m.id)return
  const antes=cortes.find(x=>x.id===atual)
  if(antes&&(val('post')!==(antes.post||'')||marcados.size||$('ajustarLegenda').open)&&!confirm('Descartar a edição atual para abrir outro corte?'))return
+ $('colagem13').hidden=!m.limpa;$('resultado13').replaceChildren();$('colagem13').open=false
+ $('guardar13').hidden=m.etapa!==0;$('arquivar13').checked=false
  limparVis();$('ajustarLegenda').open=false;$('ajustarLegenda').hidden=!m.limpa;$('linhasLegenda').replaceChildren()
  atual=m.id;$('previaPost').hidden=true;$('review').hidden=false;$('player').src='video/'+encodeURIComponent(m.id)
  txt('titulo',m.titulo);txt('fala',m.fala);$('post').value=m.post
@@ -419,6 +432,8 @@ function estiloVis(){
  if(!viz)return {}
  const a={estilo:$('vizEst').value,fonte:$('vizFonte').value,tamanho:+$('vizTam').value,altura:+$('vizAlt').value,
  palavra:$('vizPal').value==='1',realce:$('vizPal').value==='2',cor:viz.personalizada?$('vizCor').value:null}
+ const ocultas=Array.from(viz.ocultas).sort((a,b)=>a-b)
+ if(JSON.stringify(ocultas)!==JSON.stringify(viz.original.ocultas||[]))a.ocultas=ocultas
  if(JSON.stringify(viz.titulos)!==JSON.stringify(viz.original.titulos))a.titulos=viz.titulos
  return Object.fromEntries(Object.entries(a).filter(([k,x])=>viz.original[k]!==x))
 }
@@ -468,7 +483,7 @@ async function abrirVis(id,chamarVis,edits,linhas,alvo){
  const p=await chamarVis('visual',{id})
  if(viz!==v)return false
  p.cor=p.cor?'#'+p.cor.replace('#','').toLowerCase():null
- v.original=p
+ v.original=p;v.ocultas=new Set(p.ocultas||[])
  const nomes={original:'Do corte',padrao:'Padrão do app',perfil:'Do perfil ativo'}
  $('vizFonte').replaceChildren(...p.fontes.map(x=>new Option(nomes[x]||x,x)))
  const campo=k=>$('titCampos').querySelector('[data-t="'+k+'"]')
@@ -528,7 +543,7 @@ async function abrirVis(id,chamarVis,edits,linhas,alvo){
  const i=linhas.findIndex(([a,b,t])=>a>.1&&t.length<14&&/[!?.]$/.test(t))
  v.indice=i<0?0:i
  const mudar=e=>{
-  const lista=Array.from($(alvo).querySelectorAll('input'))
+  const lista=Array.from($(alvo).querySelectorAll('textarea'))
   const campo=e.target.tagName==='BUTTON'?e.target.nextElementSibling:e.target
   const idx=lista.indexOf(campo)
   if(idx>=0){v.indice=idx;atualizarVis()}
@@ -536,9 +551,22 @@ async function abrirVis(id,chamarVis,edits,linhas,alvo){
  $(alvo).onfocusin=mudar;$(alvo).oninput=mudar
  $('visLegenda').hidden=false;reset();return true
 }
+async function criarColagem13(acao,btn){
+ const id=atual
+ btn.disabled=true
+ try{
+  const v=await chamar({acao,id,estilo:val('paleta13')})
+  if(atual!==id)return
+  txt('resultado13',acao==='cinema'?'Abra no navegador para assistir:\n'+v:
+   v.map(x=>x.inicio+' s · '+x.termo+' · '+x.trecho).join('\n')||'Nenhuma sugestão neste corte.')
+ }catch(e){if(atual===id)txt('resultado13',e.message)}
+ finally{btn.disabled=false}
+}
+$('gerar13').onclick=e=>criarColagem13('cinema',e.currentTarget)
+$('broll13').onclick=e=>criarColagem13('broll',e.currentTarget)
 function editsPublicos(){
  const r={}
- $('linhasLegenda').querySelectorAll('input').forEach((el,i)=>{if(el.value!==el.defaultValue)r[i]=el.value})
+ $('linhasLegenda').querySelectorAll('textarea').forEach((el,i)=>{if(el.value!==el.defaultValue)r[i]=el.value})
  return r
 }
 $('ajustarLegenda').ontoggle=async()=>{
@@ -546,19 +574,27 @@ $('ajustarLegenda').ontoggle=async()=>{
  const id=atual,linhas=await chamar({acao:'linhas',id})
  if(atual!==id||!await abrirVis(id,(acao,d)=>chamar({acao,...d}),editsPublicos,linhas,'linhasLegenda')||atual!==id)return
  linhas.forEach(([a,b,t],i)=>{
-  const row=document.createElement('div'),btn=document.createElement('button'),campo=document.createElement('input')
+  const row=document.createElement('div'),btn=document.createElement('button'),campo=document.createElement('textarea')
+  campo.rows=2
   row.className='row';btn.textContent=a.toFixed(1)+' s';btn.onclick=()=>{$('player').currentTime=a;$('player').play()}
   campo.value=campo.defaultValue=t;campo.maxLength=72;campo.style.flex='1';campo.setAttribute('aria-label','Trecho '+(i+1))
-  row.append(btn,campo);$('linhasLegenda').append(row)
+  const ocultar=document.createElement('button')
+  const aplicar=()=>{campo.disabled=viz.ocultas.has(i);ocultar.textContent=campo.disabled?'Mostrar':'Ocultar'}
+  ocultar.onclick=()=>{
+   if(!viz||viz.salvando)return
+   if(viz.ocultas.has(i))viz.ocultas.delete(i);else viz.ocultas.add(i)
+   aplicar();viz.indice=i;atualizarVis()
+  }
+  aplicar()
+  row.append(btn,campo,ocultar);$('linhasLegenda').append(row)
  })
 }
 $('corrigir').onclick=async()=>{
- const id=atual,alteracoes={}
+ const id=atual,alteracoes=editsPublicos()
  if(val('post')!==cortes.find(x=>x.id===id)?.post)return txt('status','Salve o texto do post antes de criar a versão.')
- $('linhasLegenda').querySelectorAll('input').forEach((el,i)=>{if(el.value!==el.defaultValue)alteracoes[i]=el.value})
  $('corrigir').disabled=true
  try{
-  const novo=await salvarVis(()=>chamar({acao:'corrigir',id,alteracoes,aparencia:estiloVis()}))
+  const novo=await salvarVis(()=>chamar({acao:'corrigir',id,alteracoes,arquivarAnterior:$('arquivar13').checked,aparencia:estiloVis()}))
   $('unicos').checked=false;await atualizar()
   if(atual===id)selecionar(cortes.find(x=>x.id===novo))
   txt('status','Nova versão salva. O original foi preservado.')

@@ -2,7 +2,7 @@
   <img src="work/CortesLive/Cortes-Studio.svg" alt="Logo do Cortes Studio" width="112" height="112">
 </p>
 
-<h1 align="center">Cortes Studio · 0.9.12</h1>
+<h1 align="center">Cortes Studio · 0.9.13</h1>
 
 Transforme uma gravação ou live em cortes verticais com legendas em português. O app procura falas completas, acompanha o rosto em cena e gera vídeos **1080 × 1920 a 30 fps** para você revisar antes de publicar.
 

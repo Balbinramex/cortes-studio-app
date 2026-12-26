@@ -32,7 +32,7 @@ class Reprises(unittest.TestCase):
             p=Path(t)/'corte-001'
             p.with_suffix('.base.mp4').touch()
             salvar(p.with_suffix('.json'),[[0,2,'Original.']])
-            for d in ({},{'0':'  '},{'2':'fora'},{'0':'{comando}'},{'0':'a\nb'}):
+            for d in ({},{'0':'  '},{'2':'fora'},{'0':'{comando}'},{'0':'a\nb\nc'}):
                 with self.assertRaises(ValueError):corrigir(Path(t),p,{},d)
     def test_windows(self):
         cmd=argumentos(self.link,Estilo(),[],False,100,False,2,False,Path('.'))

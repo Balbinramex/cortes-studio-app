@@ -47,7 +47,9 @@ def indexar(dest,label,inicio=0.0,metodo='Local',demo=False,custom=(),tom=''):
     scores=nota(words,duration)
     title,copy=custom if len(custom)==2 else sugerir(words,scores,tom)
     # Os tempos do SRT acompanham a fala. O ASS mantém o tratamento animado.
-    gs=list(groups(words))
+    from montagem import visiveis
+    visual=dest.with_suffix('.visual.json')
+    gs=list(groups(visiveis(words,json.loads(visual.read_text(encoding='utf8')) if visual.exists() else {})))
     pts=[row[0][0] for row in gs]+[duration]
     for k in range(len(gs)-1,-1,-1): pts[k]=max(0,min(pts[k],pts[k+1]-.4))
     for k in range(1,len(gs)): pts[k]=min(duration,max(pts[k],pts[k-1]+.35))

@@ -57,20 +57,23 @@ def preferencias(raiz,base):
     p=visual(base)
     return dict(estilo=p.get('estilo','studio'),cor=p.get('cor'),altura=p.get('altura',1250),
                 tamanho=p.get('tamanho',100),palavra=bool(p.get('palavra')),realce=bool(p.get('realce')),fonte='original',
-                fontes=list(fontes(raiz,base)),estilosTitulo=TITULOS,titulos=p.get('titulos',[]),
+                fontes=list(fontes(raiz,base)),ocultas=p.get("ocultas",[]),estilosTitulo=TITULOS,titulos=p.get('titulos',[]),
                 duracao=ler(base.with_suffix('.meta.json'),{}).get('duration') or linhas(base)[-1][1])
 
 def preparar(raiz,base,alteracoes,aparencia):
     w=linhas(base)
     if not isinstance(alteracoes,dict):raise ValueError('Confira as legendas.')
     p=visual(base)
-    if not isinstance(aparencia,dict) or set(aparencia)-{'estilo','cor','tamanho','altura','palavra','fonte','realce','titulos'}:
+    if not isinstance(aparencia,dict) or set(aparencia)-{'estilo','cor','tamanho','altura','palavra','fonte','realce','titulos','ocultas'}:
         raise ValueError('Ajustes de legenda inválidos.')
     chave=aparencia.get('fonte','original')
     opcoes=fontes(raiz,base)
     if not isinstance(chave,str) or chave not in opcoes:raise ValueError('Selecione uma fonte da lista.')
     if type(aparencia.get('realce',False)) is not bool:raise ValueError('Modo de destaque inválido.')
     p.update(aparencia)
+    ocultas=p.get('ocultas',[])
+    if not isinstance(ocultas,list) or any(type(i)!=int or not 0<=i<len(w) for i in ocultas):
+        raise ValueError('Confira as legendas ocultas.')
     if 'titulos' in p:
         lista=p['titulos']
         if not isinstance(lista,list) or len(lista)>8:raise ValueError('Use até oito títulos.')
@@ -89,7 +92,7 @@ def preparar(raiz,base,alteracoes,aparencia):
     est=Estilo(p.get('estilo','studio'),p.get('tamanho',100),p.get('altura',1250),opcoes[chave],p.get('cor'),True)
     for i,txt in alteracoes.items():
         if not re.fullmatch(r'0|[1-9]\d{0,4}',i) or int(i)>=len(w):raise ValueError('Linha inválida.')
-        if not isinstance(txt,str) or not 1<=len(txt.strip())<=72 or not txt.isprintable() or re.search(r'[{}\\]',txt):
+        if not isinstance(txt,str) or not 1<=len(txt.strip())<=72 or not txt.replace('\n',' ').isprintable() or txt.count('\n')>1 or any(not parte.strip() for parte in txt.split('\n')) or re.search(r'[{}\\]',txt):
             raise ValueError('Digite de 1 a 72 caracteres por linha, sem chaves ou barras invertidas.')
         w[int(i)][2]=txt.strip()
     if p.get('realce'):
@@ -100,7 +103,7 @@ def preparar(raiz,base,alteracoes,aparencia):
 def previa(raiz,base,d):
     import base64,subprocess
     from motion import FF,captions
-    from montagem import falado
+    from montagem import falado,visiveis
     w,p,est=preparar(raiz,base,d.get('alteracoes',{}),d.get('aparencia',{}))
     indice=d.get('indice',0)
     if type(indice) is not int or not 0<=indice<len(w):raise ValueError('Escolha uma fala.')
@@ -113,10 +116,10 @@ def previa(raiz,base,d):
     duracao=max(w[-1][1]+.4,instante+.1)
     with tempfile.TemporaryDirectory(dir=raiz) as tmp:
         caminho=Path(tmp)
-        ass=(falado if p.get('palavra') else captions)(w,duracao,est)
+        ass=(falado if p.get('palavra') else captions)(visiveis(w,p),duracao,est)
         if p.get('realce'):
             from sincronia import realce
-            ass=realce(w,duracao,est,p['_fonte_tempo'])
+            ass=realce(visiveis(w,p),duracao,est,p['_fonte_tempo'])
         ass+=letreiros(p)
         (caminho/'fala.ass').write_text(ass,encoding='utf8')
         filtro=f'setpts=PTS+{instante:.4f}/TB,ass=fala.ass'+fontes_render(est,p,caminho)+',scale=432:768'
