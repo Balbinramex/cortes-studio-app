@@ -285,6 +285,9 @@ class Mesa:
             if not d['indices']:raise ValueError('Marque as palavras a retirar.')
             nova(self.raiz,base,d['indices'],perfil_ativo(self.raiz))
             return 'Nova versão na fila.'
+        if op=='exportar_celular':
+            from mp4_entrega import exportar_celular
+            return exportar_celular(self.raiz,base,m)
         if op=='exportar':return 'Arquivo salvo em '+str(exportar(self.raiz,base,d['formato']))
         if op=='projeto':return projeto(self.raiz,base)
         raise ValueError('Ação desconhecida.')

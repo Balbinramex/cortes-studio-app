@@ -16,6 +16,18 @@ class Painel(unittest.TestCase):
         self.r=Path(temp.name)
         self.m=Mesa(self.r)
 
+    def test_exportacao_celular(self):
+        base=self.r/'corte-001'
+        base.with_suffix('.mp4').write_bytes(b'video original')
+        self.m.itens['sessao']=(base,dict(id='sessao',titulo='Café'))
+        from unittest.mock import patch
+        with patch('mp4_entrega.sys.platform','linux'):
+            resultado=self.m.agir(dict(acao='exportar_celular',id='sessao'))
+        arquivos=list((self.r/'Exportados'/'Celular').glob('*.mp4'))
+        self.assertEqual(len(arquivos),1)
+        self.assertEqual(arquivos[0].read_bytes(),b'video original')
+        self.assertIn(str(arquivos[0]),resultado)
+
     def test_editorial(self):
         s='Você sabe o pior erro? Uma vez eu vi como uma decisão pode mudar nossas escolhas para sempre!'
         self.assertTrue({'Gancho','Contraponto','História','Impacto'}<=set(marcas(s)))

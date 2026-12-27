@@ -120,7 +120,7 @@ section{margin-top:10px}#review{overflow-wrap:anywhere}details{border-top:1px so
 <details><summary>Editar pela transcrição</summary><p>Marque as palavras a remover. Revise as sugestões antes de criar outra versão.</p>
 <div class="row"><button id="sugerir">Marcar vícios de fala</button><button id="reset">Desfazer seleção</button></div>
 <div id="words"></div><button class="primary" id="editar">Criar versão</button></details>
-<details open><summary>Exportar</summary><div class="row"><select id="formato"><option>9:16</option><option>4:5</option><option>1:1</option><option>16:9</option></select><button id="exportar">Salvar MP4</button><button id="projeto">Projeto CapCut</button></div></details>
+<details open><summary>Exportar</summary><div class="row"><select id="formato"><option>9:16</option><option>4:5</option><option>1:1</option><option>16:9</option></select><button id="exportar">Salvar MP4</button><button id="exportar_celular" title="Copia o MP4 atual sem recodificar e com nome portátil">MP4 para celular</button><button id="projeto">Projeto CapCut</button></div></details>
 <details class="public"><summary>Revisar no celular</summary><p>Use Wi-Fi privado. Quem tiver o link pode ver e aprovar este vídeo por 10 minutos. A conexão local é HTTP sem criptografia.</p>
 <button id="celular">Gerar link</button> <button id="revogar">Revogar</button><output id="link"></output></details></div>
 </section>
@@ -275,11 +275,12 @@ for(let b of document.querySelectorAll('[data-stage]'))b.onclick=async()=>{
 }
 for(let id of ['de','ate','busca','marca','etapa','unicos','limite'])$(id).oninput=listar
 for(let m of tipos)$('marca').add(new Option(m||'Todos os tipos',m))
-for(let acao of ['editar','exportar','projeto','celular','revogar','iniciar','parar','multicam'])$(acao).onclick=async()=>{
+for(let acao of ['editar','exportar','exportar_celular','projeto','celular','revogar','iniciar','parar','multicam'])$(acao).onclick=async()=>{
  if(acao==='editar'&&!marcados.size)return txt('status','Marque palavras para retirar.')
  const r=await chamar({acao,id:atual,indices:[...marcados],formato:val('formato'),canais:val('canais'),palavras:val('termosLive'),a:val('camA'),b:val('camB')})
  if(acao==='celular'||acao==='revogar')txt('link',r)
  await atualizar()
+ if(acao==='exportar_celular')txt('status',r)
 }
 $('exit').onclick=async()=>{await chamar({acao:'fechar'});encerrado=true;$('player').pause();document.body.textContent='Painel encerrado. Você pode fechar esta aba.'}
 $('modelo').onclick=()=>chamar({acao:'modelo'})
